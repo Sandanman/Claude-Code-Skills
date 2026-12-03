@@ -1,0 +1,42 @@
+{
+    "meta": {
+        "name": "dark",
+        "extends": "default",
+        "description": "暗色扩充主题：覆盖默认主题的颜色与阴影 token，组件通过 ref 自动联动"
+    },
+    "tokens": {
+        "color": {
+            "primary": "#4096ff",
+            "primary-hover": "#69b1ff",
+            "primary-active": "#1677ff",
+            "primary-light": "#111d2c",
+            "success-light": "#162312",
+            "warning-light": "#2b2111",
+            "danger-light": "#2a1215",
+            "info-light": "#111d2c",
+            "text-main": "#e5e6eb",
+            "text-regular": "#c9cdd4",
+            "text-secondary": "#86909c",
+            "text-disabled": "#4e5969",
+            "border": "#3a3a3c",
+            "border-light": "#2c2c2e",
+            "bg-page": "#141414",
+            "bg-container": "#1f1f1f",
+            "bg-hover": "#2a2a2a",
+            "bg-active": "#333333",
+            "bg-disabled": "#262626",
+            "bg-stripe": "#1a1a1a"
+        },
+        "shadow": {
+            "card": "0 1px 4px rgba(0, 0, 0, 0.4)",
+            "popup": "0 4px 12px rgba(0, 0, 0, 0.5)",
+            "modal": "0 8px 24px rgba(0, 0, 0, 0.6)"
+        }
+    },
+    "components": {
+        "scrollbar": {
+            "thumb": { "background": "rgba(255, 255, 255, 0.2)" },
+            "thumb-hover": { "background": "rgba(255, 255, 255, 0.35)" }
+        }
+    }
+}

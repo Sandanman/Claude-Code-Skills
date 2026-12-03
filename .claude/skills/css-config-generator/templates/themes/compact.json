@@ -1,0 +1,18 @@
+{
+    "meta": {
+        "name": "compact",
+        "extends": "default",
+        "description": "紧凑扩充主题：缩小圆角、间距与控件高度"
+    },
+    "tokens": {
+        "radius": { "base": "2px", "lg": "4px" },
+        "spacing": { "md": "8px", "lg": "16px", "page": "8px", "card-padding": "8px" },
+        "control": { "height-sm": "20px", "height-base": "28px", "height-lg": "36px" }
+    },
+    "components": {
+        "table": {
+            "header": { "height": "36px" },
+            "cell": { "height": "36px" }
+        }
+    }
+}
