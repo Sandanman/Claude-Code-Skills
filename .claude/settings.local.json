@@ -195,11 +195,15 @@
     },
     {
       "name": "daily-report",
-      "description": "生成并维护桌面月度日报 ~/Desktop/日报/YYYY年MM月.txt，按周分组并附按项目分段的周报（每项目20～60字）、月报（每项目20～80字），默认今日、支持指定日期，同日追加去重，多终端项目优先分组并加锁写入"
+      "description": "生成并维护桌面月度日报 ~/Desktop/日报/YYYY年MM月.md（Markdown），按周分组并附按项目分段的周报表格（每项目20～60字）、月报表格（每项目20～80字），默认今日、支持指定日期，同日追加去重，多终端项目优先分组并加锁写入，兼容迁移旧版 .txt"
     },
     {
       "name": "page-layout-designer",
       "description": "通过分阶段提问设计前端页面布局、组件、交互、页面状态、响应式行为和视觉规范，生成可供 AI 读取并用于页面代码生成的 Markdown 与 JSON 页面设计文档"
+    },
+    {
+      "name": "css-config-generator",
+      "description": "提供标准 CSS 样式模版与扩充主题（含各元素全部状态样式），展示确认或自定义覆盖，差异超过 50% 保存自定义 json，并按用户选择的样式类型（less/scss/css 等）生成样式文件"
     }
   ],
   "auto-save": true,
