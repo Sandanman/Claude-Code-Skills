@@ -151,7 +151,11 @@
     },
     {
       "name": "test-generator",
-      "description": "根据现有代码或需求自动生成测试用例，覆盖单元测试、集成测试和E2E测试"
+      "description": "生成单元/集成/E2E 测试用例并实际执行，返回结构化失败日志；是 AI 自验证闭环的测试执行入口"
+    },
+    {
+      "name": "code-review",
+      "description": "结构化 AI Review：校验需求与功能符合性、语言框架规范、语法/编译/类型错误，发现问题后自主修复复验，输出准入结论"
     },
     {
       "name": "doc-generator",
