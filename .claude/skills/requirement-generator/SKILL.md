@@ -24,14 +24,15 @@ description: 将用户自然语言需求转化为标准化、可执行的机器�
 - 需求模块化分解 + 分析（合并入 analysis）
 - 7种通用前端流程识别 + sub-flow detection + UI组件识别（合并入 design-designer）
 - REST API规格设计
-- 测试用例生成
+- 分层需求拆分（server 按数据模块 / frontend 按页面模块 / shared）
+- 测试用例生成（每条含 `ac_id` 与可执行 `assertion`，作为**代码完成度的检验标准**）
 - 多维度需求质量评估（completeness/consistency/testability/security + feasibility/urgency）
 - 项目上下文读取（仅读取，不探测）
 
 ## 执行流程（v1.2）
 
 ```
-requirement-input-processor → requirement-analysis →
+requirement-input-processor → requirement-decomposition → requirement-analysis →
 function-flow-designer + ui-component-identifier → api-spec-designer →
 test-case-generator → requirement-evaluation →
 project-context-reader → requirement-documentation
@@ -187,11 +188,18 @@ R-xx，一条规则只表达一件事，数值、阈值逐字保留。
 ## 4. 测试用例（完成标准）
 
 ### 4.1 用例清单
-| 用例 ID | 所属模块 | 关联 ID | 类型 | 前置条件 | 操作步骤 | 预期结果 | 来源 |
-|---------|---------|---------|------|---------|---------|---------|------|
-TC-xx；关联 ID 必填，指向 F/R/FLOW 编号；类型限：功能 / 校验 / 边界 / 状态 / 交互 / 显隐。
+| 用例 ID | AC ID | 所属模块 | 关联 ID | 类型 | 前置条件 | 操作步骤 | 预期结果 | 可执行断言 | 来源 |
+|---------|-------|---------|---------|------|---------|---------|---------|-----------|------|
+TC-xx；AC ID 必填，格式 AC-xx；关联 ID 必填，指向 F/R/FLOW 编号；类型限：功能 / 校验 / 边界 / 状态 / 交互 / 显隐。
 
-### 4.2 规则—用例覆盖矩阵
+### 4.2 覆盖矩阵
+
+**AC—用例**
+| AC ID | 验收标准 | 覆盖用例 | 未覆盖原因 |
+|-------|---------|---------|-----------|
+每条 AC 至少有一条用例；无法覆盖时写明原因。
+
+**规则—用例**
 | 规则/流程 ID | 覆盖用例 |
 |-------------|---------|
 每条 R-xx、FLOW-xx 至少有一条用例；无法形成用例的写原因。
@@ -205,6 +213,7 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 **格式设计说明（面向下游）**：
 - 各表的稳定 ID（M/F/R/FLOW/TC/U）是下游引用依据：`page-layout-designer` 可按 `M-xx` 对应页面范围与区域，按 `F-xx` 对应组件，按 `3.6/3.7` 对应交互事件，按 `3.5/3.8` 对应页面状态与显隐；`code-generator` 评审时按 `TC-xx` 逐条核对，并通过 `关联 ID` 回溯到规则与字段。
 - `预期结果` 必须可被观察或断言（如具体文案、按钮显隐、请求返回码、数值边界），不得写「正常」「正确」之类不可验证表述。
+- `可执行断言` 必须是机器可判定的表达式（如 `response.status == 200`、`form.error.username == "用户名不能为空"`），是代码完成度判定的依据；`预期结果` 与断言语义必须一致，冲突时以断言为准。
 - 原型示例数据（如列表里的 5 条演示数据）只作为字段取值参考，不作为规则；如需引用，标注「示例」。
 
 **JSON 结构（原型链接模式）**：保持 v1.2 顶层字段，并新增/调整如下：
@@ -220,7 +229,8 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
   "scope": { "confirmed_at": "", "included": [{ "id": "M-01", "name": "" }], "excluded": [{ "id": "M-0x", "name": "", "reason": "" }] },
   "modules": [], "fields": [], "rules": [], "states": [], "flows": [], "interactions": [], "visibility": [],
   "api_spec": { "explicit": [] },
-  "test_cases": [{ "id": "TC-01", "module": "M-01", "refs": ["R-01"], "type": "", "precondition": "", "steps": [], "expected": "", "source": "" }],
+  "test_cases": [{ "id": "TC-01", "ac_id": "AC-01", "module": "M-01", "refs": ["R-01"], "type": "", "precondition": "", "steps": [], "expected": "", "assertion": { "kind": "ui", "target": "", "operator": "equals", "value": "" }, "source": "" }],
+  "ac_coverage": [{ "ac_id": "AC-01", "cases": ["TC-01"] }],
   "coverage": [{ "ref": "R-01", "cases": ["TC-01"] }],
   "unspecified": [{ "id": "U-01", "location": "", "fact": "" }],
   "quality": { "overall_score": null, "reason": "原型链接模式不评分" }
@@ -238,8 +248,8 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 3. 所有 F/R/FLOW/TC 条目都有「来源」，来源指向原型的真实位置。
 4. 排除模块的细节没有出现在正文、用例或 JSON 中。
 5. 正文无推测性措辞（可能、应该、通常、一般、建议、推测、大概），无原型中不存在的字段、接口、文案、权限。
-6. 所有 TC 的「关联 ID」存在；每条 R-xx、FLOW-xx 在覆盖矩阵中至少有一条用例或明确原因。
-7. 所有 TC 的「预期结果」可观察、可断言。
+6. 所有 TC 的「AC ID」与「关联 ID」存在；每条 AC、R-xx、FLOW-xx 在覆盖矩阵中至少有一条用例或明确原因。
+7. 所有 TC 的「预期结果」可观察、可断言，且 `assertion` 可机器判定。
 8. 「原型未明确项」只含事实陈述，且未被当作规则或用例依据。
 9. 有参考页面时，另按「七」的校验项检查。
 
@@ -318,7 +328,7 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 3. 功能流程已识别（CRUD/线性/状态机等，含 sub-flow）
 4. UI 组件类型已识别（form、button、table 等，含 validation 子流程）
 5. API 接口已设计，或明确记录无需新增 API
-6. 测试用例已生成
+6. 测试用例已生成，每条含 `ac_id` 与可执行 `assertion`，且所有 AC 已被覆盖或记录未覆盖原因
 7. 需求质量已评估（7 维度：completeness/consistency/testability/security/feasibility/urgency/overall）
 8. 项目上下文已读取，或已记录用户选择的上下文来源（scan-object-info、用户上传或跳过）
 9. `requirements.json` 和 `requirements.md` 已按命名规则写入指定目录
@@ -334,9 +344,11 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 4. `source` 与实际输入类型一致，`generated_at` 使用实际生成时间，不使用固定示例时间。
 5. 所有质量评分均为实际分析结果；评分在 `0-100` 范围内，无法可靠计算时使用 `null` 并记录原因。
 6. 模块、流程、UI 组件、API 和测试用例之间的引用关系一致。
-7. 项目上下文来源可追溯；未自动扫描项目，且用户选择已被准确记录。
-8. Markdown 结构完整，JSON 和 Markdown 的核心内容一致。
-9. 任一校验失败时不得报告 `passed`，应返回失败原因。
+7. 每条测试用例都有 `ac_id` 与 `assertion`；`assertion.target` 可观测、`operator` 在允许集合内。
+8. 每条 AC 至少被一条用例覆盖，或已记录未覆盖原因；`ac_coverage` 与 `test_cases` 一致。
+9. 项目上下文来源可追溯；未自动扫描项目，且用户选择已被准确记录。
+10. Markdown 结构完整，JSON 和 Markdown 的核心内容一致。
+11. 任一校验失败时不得报告 `passed`，应返回失败原因。
 
 ## 状态与错误处理
 
@@ -437,4 +449,5 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 ## 版本
 主skill名称：requirement-generator
 状态：启用
+- v1.4：`test_cases` 全链路增加 `ac_id` 与可执行 `assertion`，新增 `ac_coverage` 映射；明确测试用例作为代码完成度检验标准；`requirement-decomposition` 升级 v2.0 并纳入执行流程，支持服务端按数据模块拆分；文档模板 4.1/4.2 增加 AC 列与 AC 覆盖矩阵。
 - v1.3：新增「原型链接模式」——范围确认关卡（排除历史已完成/通用布局模块）、仅生成原型确定内容、固定文档格式（含稳定 ID、来源追溯、覆盖矩阵）、面向 page-layout-designer 与 code-generator 的衔接约定；新增「竞品/参考页面对标」附加规则（逐项确认采纳，未采纳内容不入需求，不做竞品分析与推断）。

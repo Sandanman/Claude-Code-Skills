@@ -25,9 +25,9 @@ version: 1.8
   note: 统一执行轻量和完整任务编排流程
 
 - name: code-generator
-  desc: 根据需求文档或需求描述自动生成符合项目规范的代码，支持多种输入形式并自动适配项目技术栈
+  desc: 根据需求文档或需求描述生成符合项目规范的前端与服务端代码，支持多种输入形式并自动适配项目技术栈，生成后实际执行测试并按 ac_id / assertion 核对
   path: .claude/skills/code-generator/SKILL.md
-  core_ability: 需求理解、技术栈检测、代码结构设计、代码生成、模块整合、代码验证、文档更新
+  core_ability: 需求理解、技术栈检测（含服务端栈与数据层）、代码结构设计、前端与服务端代码生成、模块整合、测试实际执行验证、文档更新
   match_keywords: 根据需求写代码, 实现这个功能, 生成代码, 写一个函数, 实现这个模块, 按照需求文档开发, 帮我实现
   status: 启用
 
@@ -74,9 +74,9 @@ version: 1.8
   status: 启用
 
 - name: requirement-generator
-  desc: 将用户自然语言需求转化为标准化、可执行的机器需求文档（requirements.json），支持多模态输入，依赖外部项目上下文
+  desc: 将用户自然语言需求转化为标准化、可执行的机器需求文档（requirements.json），支持多模态输入；按 server / frontend / shared 分层拆分（服务端按数据模块），测试用例带 ac_id 与可执行 assertion 作为代码完成度标准
   path: .claude/skills/requirement-generator/SKILL.md
-  core_ability: 多模态需求输入、需求模块化分解、7种通用前端流程识别、REST API规格设计、测试用例生成、需求质量评估
+  core_ability: 多模态需求输入、分层需求拆分（服务端按数据模块 / 前端按页面）、数据实体与接口契约设计、AC 结构化、测试用例生成（ac_id + assertion）、REST API规格设计、需求质量评估
   match_keywords: 需求分析, 需求文档, 功能规格, 将需求标准化, 需求转化为规格
   status: 启用
 
@@ -95,10 +95,17 @@ version: 1.8
   status: 启用
 
 - name: test-generator
-  desc: 根据现有代码或需求自动生成测试用例，覆盖单元测试、集成测试和E2E测试，支持主流测试框架（Vitest、Jest、Playwright）
+  desc: 根据现有代码或需求生成单元/集成/E2E 测试用例，并实际执行测试、返回结构化失败日志；支持 Vitest、Jest、Playwright，是 AI 自验证闭环的测试执行入口
   path: .claude/skills/test-generator/SKILL.md
-  core_ability: 测试用例设计、测试代码生成、测试框架适配、测试覆盖分析
-  match_keywords: 生成测试, 测试用例, 单元测试, 集成测试, E2E测试, 添加测试, 测试覆盖
+  core_ability: 测试用例设计、测试代码生成、测试框架适配、测试实际执行与失败日志采集、测试覆盖分析
+  match_keywords: 生成测试, 测试用例, 单元测试, 集成测试, E2E测试, 添加测试, 测试覆盖, 运行测试, 执行测试
+  status: 启用
+
+- name: code-review
+  desc: 对代码改动做结构化 AI Review：校验是否符合需求与功能、是否符合项目语言框架规范、是否存在语法/编译/类型错误，并在发现问题后自主修复与复验，输出 Review 报告与准入结论
+  path: .claude/skills/code-review/SKILL.md
+  core_ability: 改动收集、需求符合性核对、框架与规范检查、语法/类型/编译实际执行、问题分级、自主修复与复验、准入判定
+  match_keywords: 代码review, 代码审查, 审查改动, review代码, 检查PR, 能否合入, 代码评审, code review, 评审代码
   status: 启用
 
 - name: skill-analyzer
@@ -130,10 +137,10 @@ version: 1.8
   status: 启用
 
 - name: git-assistant
-  desc: 智能 Git 操作助手，支持 commit 生成、分支管理、历史分析、冲突解决、Stash 操作、版本管理、提交规范检查
+  desc: 智能 Git 操作助手，支持 commit 生成、分支管理、历史分析、冲突解决、Stash 操作、版本管理、提交规范检查，以及 PR 创建、Required Check 读取与合入判定
   path: .claude/skills/git-assistant/SKILL.md
-  core_ability: 意图识别与路由、Git 命令生成
-  match_keywords: 提交, commit, 分支, branch, 冲突, conflict, stash, 历史, history, blame, tag, 版本, merge, rebase, git操作
+  core_ability: 意图识别与路由、Git 命令生成、PR 创建与门禁判定、保护分支管控
+  match_keywords: 提交, commit, 分支, branch, 冲突, conflict, stash, 历史, history, blame, tag, 版本, merge, rebase, git操作, PR, pull request, 合并请求, 门禁, required check
   status: 启用
 
 - name: deploy-helper
@@ -192,13 +199,14 @@ version: 1.8
 
 ---
 
-## 主技能统计（v2.0）
+## 主技能统计（v2.1）
 
 | 类别 | 数量 |
 |------|------|
-| 总主技能数 | 23 |
+| 总主技能数 | 25 |
 | Reasoner（调度器） | 1（orchestrator）|
-| 功能主技能 | 22 |
+| 功能主技能 | 24 |
+| 已合并条目（不计入） | 1（performance-optimizer）|
 
 ---
 
@@ -210,5 +218,5 @@ version: 1.8
 
 ---
 
-**版本**: 2.0
-**最后更新**: 2026-11-24
+**版本**: 2.1
+**最后更新**: 2026-12-07

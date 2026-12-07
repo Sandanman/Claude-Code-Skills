@@ -16,6 +16,9 @@ description: 检测项目框架、语言、构建工具、依赖、目录结构�
 - 检测编程语言（JavaScript/TypeScript）
 - 检测构建工具（Vite/Webpack/Rollup等）
 - 检测包管理器（npm/yarn/pnpm）
+- **检测服务端框架**（Nest/Express/Fastify、Spring Boot、FastAPI/Django、Gin/Echo）
+- **检测数据层**（关系库、ORM、迁移工具、向量库）
+- **判定仓库形态**（纯前端 / 纯服务端 / 前后端同仓 / 多仓）
 - 检测 CODE_STYLE.md 是否存在
 
 ## 输入
@@ -49,6 +52,18 @@ description: 检测项目框架、语言、构建工具、依赖、目录结构�
 - **UI组件库**：Element Plus
 - **路由**：Vue Router 4
 - **HTTP库**：axios
+
+### 服务端技术栈（存在服务端代码时）
+- **服务端框架**：Nest / Spring Boot / FastAPI / Gin（无则写「无」）
+- **服务端语言与版本**：TypeScript 5 / Java 17 / Python 3.11
+- **服务端包管理**：npm / Maven / Gradle / pip / go mod
+- **数据层**：MySQL 8 + Prisma / PostgreSQL 15 + TypeORM / MongoDB
+- **向量库**：pgvector / Milvus / Qdrant / Chroma（无则写「无」）
+- **AI 能力**：是否使用 RAG / Agent / 微调，调用入口文件
+
+### 仓库形态
+- **形态**：纯前端 / 纯服务端 / 前后端同仓 / 前后端多仓
+- **服务端根目录**：如 `server/`、`apps/api/`（无则写「无」）
 
 ## 语言检测
 
@@ -134,6 +149,15 @@ description: 检测项目框架、语言、构建工具、依赖、目录结构�
    → 检查 CODE_STYLE.md
    → 检测 ESLint/Prettier 配置
    → 标记来源为 "project_scan"
+
+3. 服务端技术栈扫描（存在服务端代码时）
+   → 定位服务端根目录（server/、apps/api/、backend/、根目录单仓）
+   → 读取依赖清单：package.json / pom.xml / build.gradle / go.mod / requirements.txt / pyproject.toml
+   → 识别框架与版本
+   → 读取 ORM/迁移配置：prisma/schema.prisma、typeorm 配置、Flyway/Liquibase、alembic
+   → 识别数据库与向量库（连接配置、docker-compose、.env.example 中的 host 类型）
+   → 标记仓库形态（纯前端 / 纯服务端 / 前后端同仓 / 多仓）
+   → 无服务端代码时写「无」，不臆造服务端栈
 ```
 
 ### 场景1：标准输入（requirements.json 有 project_context）
@@ -168,6 +192,8 @@ description: 检测项目框架、语言、构建工具、依赖、目录结构�
 5. ✅ 提供代码生成建议
 6. ✅ 输出完整检测报告（markdown）
 7. ✅ 标记数据来源（requirements_json/project_scan）
+8. ✅ 存在服务端代码时，已检测服务端框架、语言、数据层与向量库；无服务端代码时明确写「无」
+9. ✅ 已判定仓库形态（纯前端 / 纯服务端 / 前后端同仓 / 多仓）
 
 ## 错误处理
 
@@ -213,5 +239,6 @@ description: 检测项目框架、语言、构建工具、依赖、目录结构�
 `.claude/skills/code-generator/atomic-skills/tech-stack-detection/SKILL.md`
 
 ## 版本历史
+- v1.3：新增服务端技术栈检测（框架 / 语言 / 包管理 / 数据层 / 向量库 / AI 能力）与仓库形态判定；补充服务端扫描步骤
 - v1.2 (2026-05-21 优先 project_context)
 - v1.0（初始版本）

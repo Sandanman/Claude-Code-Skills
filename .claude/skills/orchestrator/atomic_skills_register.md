@@ -25,7 +25,7 @@ atomic_skills:
     status: 启用
     route_role: 所有路径
   - name: task-generator
-    core_ability: Fast Path 执行最小依赖检查，Durable Path 构建依赖 DAG、检测循环依赖、执行拓扑排序、识别计划层并生成任务文件
+    core_ability: 为所有任务生成任务记录（Fast Path 精简记录 lite、Durable Path 完整记录 full）；Durable Path 构建依赖 DAG、检测循环依赖、执行拓扑排序、识别计划层
     depend: intent-recognition, skill-matcher
     status: 启用
     route_role: Durable Path 必需，Fast Path 按需
@@ -242,7 +242,7 @@ atomic_skills:
     depend: 无
     status: 启用
   - name: requirement-decomposition
-    core_ability: 将复杂需求拆解为功能模块，识别模块边界和依赖关系
+    core_ability: 分层拆分需求（server / frontend / shared），服务端按数据模块拆分并识别数据实体与接口契约，前端按页面模块拆分，产出跨层依赖与契约缺口
     depend: requirement-input-processor
     status: 启用
   - name: requirement-analysis
@@ -262,7 +262,7 @@ atomic_skills:
     depend: requirement-analysis
     status: 启用
   - name: test-case-generator
-    core_ability: 生成测试用例，覆盖正常路径和异常场景
+    core_ability: 生成带 ac_id 与可执行 assertion 的测试用例，覆盖正常/异常/边界/权限场景，产出 AC—用例覆盖矩阵，作为代码完成度检验标准
     depend: requirement-analysis, ui-component-identifier
     status: 启用
   - name: requirement-evaluation
@@ -338,7 +338,7 @@ atomic_skills:
     depend: test-case-design, test-framework-detection
     status: 启用
   - name: test-verification
-    core_ability: 验证测试代码的正确性，确保测试可运行
+    core_ability: 实际执行测试并采集结构化结果（command / passed / failed[] / raw_log_path），失败时返回文件:行号与断言 diff
     depend: test-code-generation
     status: 启用
 ```
@@ -398,6 +398,10 @@ atomic_skills:
     status: 启用
   - name: version-management
     core_ability: Tag 管理、CHANGELOG 生成、semver 版本建议
+    depend: intent-router
+    status: 启用
+  - name: pr-creation
+    core_ability: 创建 PR、生成描述、读取 Required Check 实时状态、判定是否允许合入、检测绕过 PR 的主干直推并生成保护配置模板
     depend: intent-router
     status: 启用
   - name: cloud-map-sync
@@ -544,6 +548,34 @@ atomic_skills:
 
 ---
 
+## 18. code-review 原子技能
+
+```yaml
+atomic_skills:
+  - name: code-collection
+    core_ability: 确定 Review 范围，收集 diff、需求文档、Plan 与代码规范，标注文件所属层级并输出统一上下文
+    depend: 无
+    status: 启用
+  - name: requirement-conformance
+    core_ability: 对照需求与 AC 清单逐条核对实现，判定 missing / drifted / extra / uncovered
+    depend: code-collection
+    status: 启用
+  - name: stack-conformance
+    core_ability: 对照项目语言框架与编码规范检查新增代码，覆盖命名、分层、错误处理、资源清理与安全红线
+    depend: code-collection
+    status: 启用
+  - name: static-check
+    core_ability: 实际执行 lint / 类型检查 / 构建命令，采集退出码与错误位置，日志落盘
+    depend: code-collection
+    status: 启用
+  - name: self-fix-loop
+    core_ability: 对 blocker / major 生成最小修复并复验（R1+R2+R3+受影响测试），最多 5 轮，禁止作弊式修复
+    depend: requirement-conformance, stack-conformance, static-check
+    status: 启用
+```
+
+---
+
 ## 原子技能统计（v1.5）
 
 > `project-planner`、`daily-report` 已注册为主 Skill，但当前未拆分独立 `atomic-skills` 目录，因此按 0 个原子 Skill 统计。
@@ -561,9 +593,10 @@ atomic_skills:
 | project-planner | 0（当前未拆分独立原子技能） |
 | daily-report | 0（单主 Skill，Fast Path，无原子拆分） |
 | code-redundancy-checker | 0（已合并至 code-optimizer v2.0）|
-| **合计** | **83（已统计的原子技能；已合并项单独列示）** |
+| code-review | 5 |
+| **合计** | **88（已统计的原子技能；已合并项单独列示）** |
 
 ---
 
-**版本**: 1.4
-**最后更新**: 2026-06-11
+**版本**: 1.6
+**最后更新**: 2026-12-07

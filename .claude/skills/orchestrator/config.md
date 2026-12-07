@@ -52,14 +52,14 @@ MATCH_CONFIG = {
 
 ```python
 CONTEXT_POLICY = {
-    "fast": ["user_input", "skill_metadata", "selected_skill"],
+    "fast": ["user_input", "skill_metadata", "selected_skill", "task_template_lite"],
     "durable": ["user_input", "skill_metadata", "selected_skill", "dependencies", "task_template"],
     "history": "on_demand",
     "duplicate_reads": False,
 }
 ```
 
-Fast Path 不读取无关 Skill、历史正文、完整原子注册表或任务模板。Durable Path 仅在需要恢复、复用历史模式或用户明确要求时读取历史。
+Fast Path 不读取无关 Skill、历史正文或完整原子注册表，但**需要读取精简任务模板**以生成任务记录。Durable Path 读取完整任务模板，并仅在需要恢复、复用历史模式或用户明确要求时读取历史。
 
 ## 4. DAG 与任务生成
 
@@ -83,13 +83,14 @@ EXECUTION_CONFIG = {
     "max_retries": 3,
     "execution_mode": "serial_by_default",
     "stream_output": True,
-    "persist_status_for_fast": False,
+    "persist_status_for_fast": True,
+    "persist_template_for_fast": "lite",
     "persist_status_for_durable": True,
     "persist_shared_context_for_durable": True,
 }
 ```
 
-Fast Path 不创建完整任务状态；若需要重试、暂停、恢复、跨步骤共享上下文或发生高影响错误，立即升级并创建 Durable 状态。
+Fast Path 与 Durable Path 均创建任务状态，区别在于记录级别：Fast Path 为 `lite`（任务 ID、意图、匹配结果、起止状态、结果摘要），Durable Path 为 `full`（含 DAG、并行层、共享上下文、错误日志）。若 Fast Path 需要重试、暂停、恢复、跨步骤共享上下文或发生高影响错误，立即升级并在同一任务文件上补全为 `full`。
 
 ## 6. 任务状态
 

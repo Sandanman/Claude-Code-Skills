@@ -1,11 +1,11 @@
 ---
 name: code-validation
-description: 验证生成代码的语法、类型、规范、导入依赖和需求功能完整性，并输出验证报告。
+description: 验证生成代码的语法、类型、规范、导入依赖和需求功能完整性，实际执行测试并按 ac_id / assertion 逐条核对验收标准，输出验证报告。
 ---
 
 ## 概述
 
-验证生成的代码文件，确保语法正确、符合项目规范、功能完整。**优先验证 requirements.json 中的测试用例**，并继承需求质量评估结果。无严重错误时，代码可直接用于开发环境。
+验证生成的代码文件，确保语法正确、符合项目规范、功能完整。**优先验证 requirements.json 中的测试用例**，并继承需求质量评估结果。默认**实际执行测试**，按 `ac_id` 与 `assertion` 逐条核对；无严重错误且 P1 用例全通过时，代码可直接用于开发环境。
 
 ## 核心能力
 
@@ -15,8 +15,26 @@ description: 验证生成代码的语法、类型、规范、导入依赖和需�
 - 功能完整性检查
 - 导入依赖验证
 - 注释完整性检查
-- 测试用例验证（从 requirements.json 继承）
+- **测试实际执行**（调用测试命令，采集 pass/fail 与失败日志）
+- **AC 核对**（按 `ac_id` / `assertion` 逐条判定，输出 AC 通过率）
+- 服务端校验（接口契约、错误码、事务与数据一致性，存在服务端代码时）
 - 质量评估继承（从 requirements.json）
+
+## 测试执行与 AC 核对
+
+验证不是读代码推断，必须实际跑起来：
+
+1. **执行测试**：按项目既有脚本运行（`npm test` / `vitest run` / `jest` / `pytest` 等），记录 `{ status, command, duration_ms, passed, failed[], raw_log_path }`。
+2. **按 AC 判定**：
+   | AC ID | 验收标准 | 关联用例 | 执行结果 | 判定 |
+   |-------|---------|---------|---------|------|
+   | AC-01 | 正常登录返回 200 | TC-01 | passed | ✅ |
+   | AC-02 | 用户名为空提示文案 | TC-02 | failed（断言不符） | ❌ |
+3. **判定规则**：
+   - 所有 P1 用例通过 → 该 AC 通过 → 整体 `passed`。
+   - 任一 P1 失败 → 整体 `failed`，返回失败清单，**不得报告通过**。
+   - AC 无用例覆盖 → 记为 `uncovered`，明确列出。
+4. **禁止行为**：用 skip / only / 改断言 / 删用例让结果变绿；发现此类改动必须报告为失败。
 
 ## 输入
 
@@ -240,9 +258,10 @@ requirements.json 中的 `quality` 用于评估需求质量：
 2. ✅ 代码规范检查通过
 3. ✅ 功能完整性检查通过
 4. ✅ 导入依赖验证通过
-5. ✅ 测试用例验证通过（场景1，有 test_cases 时）
-6. ✅ 继承 quality 评估（场景1，有 quality 时）
-7. ✅ 输出完整验证报告
+5. ✅ 测试已实际执行，记录 `{ status, command, duration_ms, passed, failed[], raw_log_path }`（场景1，有 test_cases 时）
+6. ✅ 已按 `ac_id` 输出 AC—用例判定表，P1 全通过或明确列出失败项
+7. ✅ 继承 quality 评估（场景1，有 quality 时）
+8. ✅ 输出完整验证报告
 
 ## 错误处理
 
@@ -257,12 +276,14 @@ requirements.json 中的 `quality` 用于评估需求质量：
 - 不要修改代码，只验证
 - 如果发现严重错误，报告给 code-generation 或 module-integration 重新生成
 - 继承 requirements.json 的 quality 评估，但仅记录警告，不阻塞生成
-- 测试用例验证检查功能是否满足需求，不实际运行测试
+- 测试用例验证必须实际执行，不得只用代码推断；项目无测试框架时记录 `not_run` 并说明，不得当作通过
+- 执行结果必须原样保留失败日志路径，供 `bug-solver` 与修复回路读取
 
 ## 原子skill位置
 
 `.claude/skills/code-generator/atomic-skills/code-validation/SKILL.md`
 
 ## 版本历史
+- v1.3：测试验证从静态核对改为实际执行，新增执行结果结构与 AC—用例判定表；新增服务端校验项；删除「不实际运行测试」限制
 - v1.2
 - v1.0（初始版本）

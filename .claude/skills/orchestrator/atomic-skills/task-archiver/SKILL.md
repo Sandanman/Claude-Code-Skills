@@ -2,7 +2,7 @@
 
 ## 1. 核心定位
 
-负责 Durable Path 任务生命周期的最后一步：按任务 ID 归档任务状态、更新月度索引，并保留可恢复执行记录。Fast Path 不归档。
+负责任务生命周期的最后一步：按任务 ID 归档任务记录、更新月度索引，并保留可恢复执行记录。**Fast Path 与 Durable Path 均归档**，区别只在于记录详略（`record_level: lite | full`）。
 
 ## 2. 归档前置条件
 
@@ -16,8 +16,8 @@
 
 ## 3. 路径规则
 
-- `route_mode: fast`：返回 `skipped`，不创建或移动归档文件。
-- `route_mode: durable`：移动 `docs/lijianxin/tasks/current/task_{task_id}.md` 至 `docs/lijianxin/tasks/history/YYYY-MM/task_{task_id}.md`。
+- `route_mode: fast` 或 `durable`：均移动 `docs/lijianxin/tasks/current/task_{task_id}.md` 至 `docs/lijianxin/tasks/history/YYYY-MM/task_{task_id}.md`。
+- `record_level: lite`：内容较简，仍按同一路径归档，索引标注 `record_level`。
 - 旧的 `docs/lijianxin/tasks/current/task_skill.md` 仅作为兼容读取来源；归档时不得覆盖同名历史文件。
 
 ## 4. 归档流程
@@ -32,8 +32,8 @@
 
 ## 5. 完成标准
 
-- Fast Path 明确返回 `skipped`，不产生归档副作用。
-- Durable 任务位于正确的月度历史目录。
+- 所有终态任务（Fast Path 与 Durable Path）均归档到正确的月度历史目录。
+- 精简记录（`record_level: lite`）同样归档，索引标注记录级别。
 - 月度索引包含本次任务记录。
 - 任务内容、错误日志、共享上下文、校验结果和最终结果未丢失。
 - 归档失败不会覆盖现有状态或删除源文件。

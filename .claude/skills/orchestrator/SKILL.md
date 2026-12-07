@@ -64,7 +64,7 @@ https://github.com/Sandanman/Claude-Code-Skills
 意图识别 → 主 Skill 匹配 → 读取选中 Skill → 执行 → 基础校验 → 输出
 ```
 
-Fast Path 默认跳过历史检索、完整 DAG、完整任务模板、反思循环和月度归档，不创建完整 `docs/lijianxin/tasks/current/task_skill.md`。仍必须执行主 Skill 的最低完成标准和安全检查。
+Fast Path 默认跳过历史检索、完整 DAG、完整任务模板和反思循环，但**必须生成精简任务记录**（`docs/lijianxin/tasks/current/task_{task_id}.md`，`record_level: lite`），并在终态后归档。仍必须执行主 Skill 的最低完成标准和安全检查。
 
 ### Durable Path
 
@@ -151,7 +151,7 @@ Durable Path 保留历史检索、DAG、任务状态、错误恢复、分级校�
 
 ## 6. 步骤 4：按路径生成任务
 
-Fast Path 只检查选中 Skill 是否存在依赖，不生成完整 DAG 或任务文件。发现依赖、第二个 Skill、确认节点、重试需求或跨步骤上下文时，升级为 Durable Path。
+Fast Path 只检查选中 Skill 是否存在依赖，不生成完整 DAG；但**仍生成精简任务记录**（`record_level: lite`）。发现依赖、第二个 Skill、确认节点、重试需求或跨步骤上下文时，升级为 Durable Path，并在**同一任务文件**上补全为完整记录，不新建文件、不另起任务序号。
 
 Durable Path 执行：
 
@@ -177,6 +177,51 @@ Fast Path 直接执行唯一低风险目标，不默认重试或持久化。Dura
 核心输出
 <!-- /atomic-skill: skill-name -->
 ```
+
+## 7. 门禁型原子（Gate）
+
+普通原子 Skill 输出的是**建议与产物**；Gate 原子输出的是**放行或阻断**。没有 Gate，所有 Skill 都只是「可选项」，L3 的「代码过门禁」无从成立。
+
+### 7.1 Gate 的两种校验
+
+| 类型 | 判定依据 | 失败后果 |
+|------|---------|---------|
+| `semantic_gate` | L0 / L1 语义校验（输出存在、非空、满足完成标准） | 返回 `failed`，允许有限反思 |
+| `fact_gate` | 可执行事实（命令退出码、断言结果、CI Required Check 状态） | **直接阻断**，不允许降级为 warning，不进入反思重试 |
+
+`fact_gate` 是 Machine Gate 的唯一实现方式。语义上「看起来对」不能替代「退出码为 0」。
+
+### 7.2 声明格式
+
+任务文件与 DAG 节点可声明 gate：
+
+```yaml
+- id: S6
+  skill: test-runner
+  gate:
+    type: fact_gate
+    condition: exit_code == 0 and failed.length == 0
+    on_fail: block          # block | retry | escalate
+    retry_max: 5
+    block_message: "测试未全绿，禁止进入 Review 与合入"
+```
+
+### 7.3 执行规则
+
+1. Gate 未通过时，DAG **不得继续**执行后续节点，直接中断并输出阻断项。
+2. `on_fail: block` 是默认值；只有用户显式允许时才可改为 `retry` 或 `escalate`。
+3. Gate 结果写入任务文件的校验结果区，字段至少含 `gate_id`、`type`、`condition`、`actual`、`passed`、`blocked_at`。
+4. Gate 失败不得通过修改断言、跳过用例、关闭检查来「修复」，此类操作按违反门禁处理并记录。
+5. Fast Path 若命中 gate 声明，自动升级为 Durable Path。
+
+### 7.4 本系统已定义的 gate 点
+
+| 位置 | 条件 |
+|------|------|
+| 编码前 | 存在 AC 与 Plan（`semantic_gate`） |
+| 编码后 | 测试实际执行且全绿（`fact_gate`） |
+| Review 后 | 无未处理的高危 finding（`semantic_gate`） |
+| 合入前 | Required Check 全部 success（`fact_gate`） |
 
 ## 8. 步骤 6：任务恢复
 
@@ -223,16 +268,16 @@ Durable Path 发现任务状态时，读取任务 ID、路由模式、依赖、�
 
 无匹配、校验失败或安全升级时，明确说明当前状态和用户下一步。
 
-## 11. 步骤 9：按需归档
+## 11. 步骤 9：归档
 
-仅 Durable Path 在终态（“已完成”或“失败”）后调用 `task-archiver`：
+**所有任务**（Fast Path 与 Durable Path）在终态（”已完成”或”失败”）后调用 `task-archiver`：
 
 1. 按任务 ID 将 `docs/lijianxin/tasks/current/task_{任务ID}.md` 移动到 `docs/lijianxin/tasks/history/YYYY-MM/task_{任务ID}.md`。
-2. 更新或创建当月任务索引。
+2. 更新或创建当月任务索引，并标注 `record_level`（`lite` / `full`）。
 3. 保留执行摘要、校验结果、错误日志和共享上下文。
 4. 验证本次任务的历史文件和索引，不要求当前目录全局为空。
 
-Fast Path 不归档。归档失败时保留原任务文件和最终结果。
+归档失败时保留原任务文件和最终结果。
 
 ## 12. 原子 Skill 注册
 

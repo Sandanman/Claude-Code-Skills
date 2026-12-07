@@ -1,6 +1,6 @@
 # Orchestrator Pro 技术实现
 
-本文档描述 Fast Path 与 Durable Path 的实现契约。两条路径共享意图、结果和安全协议，但只在需要时创建持久化状态。
+本文档描述 Fast Path 与 Durable Path 的实现契约。两条路径共享意图、结果和安全协议，且**都创建任务记录**，区别只在于记录级别（`lite` / `full`）。
 
 ## 1. 路由状态模型
 
@@ -267,14 +267,13 @@ Fast Path 只执行 L0。Durable Path 默认执行 L1；L2 仅在 L1 失败、�
 
 ```python
 def archive_task_if_terminal(state: TaskState, output: dict):
-    if state.route_mode == "fast":
-        return {"status": "skipped", "reason": "Fast Path 不归档"}
+    # Fast Path 与 Durable Path 均归档；记录级别只影响内容详略
     if state.status not in {"已完成", "失败"}:
         raise ValueError("任务仍在执行中，不能归档")
 
     record_persistable_documents(state)
     move_file(state.current_path, state.history_path)
-    update_monthly_index(state, state.history_path)
+    update_monthly_index(state, state.history_path, record_level=state.record_level)
     validate_archive(state.current_path, state.history_path, monthly_index_path(state.history_path))
 ```
 

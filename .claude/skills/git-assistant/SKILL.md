@@ -21,6 +21,7 @@ Git Assistant 负责识别 Git 操作意图、选择最小原子 Skill 组合、
 | `conflict-resolution` | 冲突检测、ours/theirs 分析和解决指南 | `conflict` |
 | `stash-management` | stash 的 list、show、save、apply、pop、drop 和分析 | `stash` |
 | `version-management` | Tag、semver、版本建议和 CHANGELOG | `version` |
+| `pr-creation` | 创建 PR、生成描述、读取 Required Check、合入判定与直推检测 | `pr` |
 | `cloud-map-sync` | commit 前同步项目云图变更日志 | commit 确认后的条件链路 |
 
 `commit-spec-check` 的能力已合并到 `commit-generation`，不再作为独立 Skill。`cloud-map-sync` 不由用户意图直接选择。
@@ -54,6 +55,7 @@ git status --short --branch
 冲突：intent-router → conflict-resolution
 stash：intent-router → stash-management
 版本：intent-router → version-management
+PR：intent-router → pr-creation（必要时先 → commit-generation）
 ```
 
 多意图请求按用户输入中的操作顺序执行；涉及前置分析的操作必须等待前置结果。原子 Skill 缺少必需输入时暂停，不得用猜测内容补全。
@@ -126,6 +128,8 @@ verification:
 5. Commit 场景已处理云图条件链路，并确认最终 staged 范围。
 6. 执行后重新读取 Git 状态；只读场景已输出分析结果。
 7. 未执行、失败或未确认的步骤不得报告为成功。
+8. PR 场景已读取 Required Check 并给出 `merge_decision`；`allow: false` 时未执行任何合并命令。
+9. 保护分支未被直接提交或推送；直推历史已检测并报告。
 
 ## 完成后校验
 
@@ -144,5 +148,6 @@ verification:
 
 ## 版本历史
 
+- v1.3 (2026-12-07)：新增 `pr-creation` 原子 Skill（PR 创建、Required Check 读取、合入判定、直推检测）；`branch-management` 保护分支语义升级为「禁止直接提交与推送」；新增 PR 意图路由。
 - v1.2 (2026-10-20)：去除专属运行机制，合并提交规范检查能力，新增云图条件链路。
 - v1.1 (2026-06-03)：整合分支健康、提交规范、冲突分析和版本管理能力。

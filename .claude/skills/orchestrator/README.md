@@ -44,13 +44,13 @@ Fast Path 只执行：
 2. 读取选中的主 Skill 及明确声明的必要依赖。
 3. 执行主 Skill 的最小步骤。
 4. 执行 L0 基础校验。
-5. 输出结果，不创建完整任务文件、不检索历史、不执行反思和月度归档。
+5. 输出结果，生成精简任务记录（`record_level: lite`），不检索历史、不执行反思；终态后归档。
 
 ### Durable Path
 
 以下任务必须进入 Durable Path：多 Skill、多步骤依赖、低置信度、匹配歧义、需要用户确认、跨步骤共享上下文、重试、暂停/恢复、删除/覆盖/部署/权限/凭证、Git 写操作、数据迁移或外部系统写入。
 
-Durable Path 执行完整的任务状态、依赖 DAG、错误恢复、L1 校验、按需历史检索和归档流程。Fast Path 执行中触发上述条件时，只能升级为 Durable Path，并保留已完成上下文。
+Durable Path 执行完整的任务状态、依赖 DAG、错误恢复、L1 校验、按需历史检索和归档流程。Fast Path 执行中触发上述条件时，只能升级为 Durable Path，并保留已完成上下文；升级时在同一任务文件上补全记录，不新建文件。
 
 两条路径共享意图、匹配、输出和安全协议，但不强制执行相同步骤集合。
 
@@ -58,7 +58,7 @@ Durable Path 执行完整的任务状态、依赖 DAG、错误恢复、L1 校验
 
 - 匹配前只读取用户输入和主 Skill 注册元数据。
 - 匹配后只读取选中的 `SKILL.md` 及其声明的依赖。
-- Fast Path 不读取无关 Skill、历史正文、任务模板和完整原子注册表。
+- Fast Path 不读取无关 Skill、历史正文和完整原子注册表，但读取精简任务模板以生成任务记录。
 - Durable Path 只在恢复、用户要求或需要复用执行模式时检索历史。
 - 同一任务已读取的文件直接复用，不重复读取。
 
@@ -96,7 +96,7 @@ Durable Path 检查缺失依赖和循环依赖，使用稳定拓扑排序识别�
 
 ## 状态持久化
 
-Fast Path 默认不创建完整任务状态。Durable Path 使用任务 ID 隔离的状态文件；仍兼容读取旧的 `docs/lijianxin/tasks/current/task_skill.md`。发现多个活动任务时不得覆盖或自动选择，必须精确恢复或请求用户选择。
+**所有任务都必须写入任务记录**：Fast Path 生成精简记录（`record_level: lite`），Durable Path 生成完整记录（`record_level: full`），统一落在 `docs/lijianxin/tasks/current/task_{task_id}.md`，终态后归档。仍兼容读取旧的 `docs/lijianxin/tasks/current/task_skill.md`。发现多个活动任务时不得覆盖或自动选择，必须精确恢复或请求用户选择。
 
 ## 校验与归档
 

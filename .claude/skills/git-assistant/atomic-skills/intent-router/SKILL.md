@@ -21,6 +21,7 @@ INTENT_PATTERNS = {
     "version": ["tag", "标签", "版本", "release", "changelog", "CHANGELOG", "semver", "版本号"],
     "spec-check": ["规范检查", "conventional commits", "提交规范", "提交信息规范", "commit 规范", "合规"],
     "branch-health": ["分支健康", "过期分支", "长期分支", "分支分析", "分支报告", "stale"],
+    "pr": ["PR", "pull request", "创建PR", "提PR", "开PR", "合并请求", "MR", "create pr", "合入", "门禁", "required check", "checks"],
 }
 
 INTENT_TO_SKILL = {
@@ -32,6 +33,7 @@ INTENT_TO_SKILL = {
     "version": "version-management",
     "spec-check": "commit-generation",
     "branch-health": "branch-management",
+    "pr": "pr-creation",
 }
 
 def select_skills(user_input: str) -> dict:
