@@ -214,6 +214,7 @@ U-xx，仅陈述「原型此处为占位 / 未定义 / 未展示」这一事实�
 - 各表的稳定 ID（M/F/R/FLOW/TC/U）是下游引用依据：`page-layout-designer` 可按 `M-xx` 对应页面范围与区域，按 `F-xx` 对应组件，按 `3.6/3.7` 对应交互事件，按 `3.5/3.8` 对应页面状态与显隐；`code-generator` 评审时按 `TC-xx` 逐条核对，并通过 `关联 ID` 回溯到规则与字段。
 - `预期结果` 必须可被观察或断言（如具体文案、按钮显隐、请求返回码、数值边界），不得写「正常」「正确」之类不可验证表述。
 - `可执行断言` 必须是机器可判定的表达式（如 `response.status == 200`、`form.error.username == "用户名不能为空"`），是代码完成度判定的依据；`预期结果` 与断言语义必须一致，冲突时以断言为准。
+- `可执行断言` 的 `operator` 取值范围固定为：`equals` / `not_equals` / `contains` / `not_contains` / `matches` / `exists` / `not_exists` / `greater_than` / `less_than` / `length_equals` / `called` / `not_called` / `visible` / `hidden` / `navigates_to` / `stores`；`kind` 取值 `api` / `ui` / `route` / `storage` / `db` / `model`。
 - 原型示例数据（如列表里的 5 条演示数据）只作为字段取值参考，不作为规则；如需引用，标注「示例」。
 
 **JSON 结构（原型链接模式）**：保持 v1.2 顶层字段，并新增/调整如下：

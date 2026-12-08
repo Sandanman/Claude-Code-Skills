@@ -85,6 +85,7 @@ EXECUTION_CONFIG = {
     "stream_output": True,
     "persist_status_for_fast": True,
     "persist_template_for_fast": "lite",
+    "record_level": {"fast": "lite", "durable": "full"},
     "persist_status_for_durable": True,
     "persist_shared_context_for_durable": True,
 }

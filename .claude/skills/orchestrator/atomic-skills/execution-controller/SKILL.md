@@ -2,7 +2,7 @@
 
 ## 1. 核心定位
 
-根据任务路径、依赖和计划层执行原子 Skill，持续更新任务记录并保存可恢复结果。**Fast Path 与 Durable Path 都写入任务记录**，区别在于 Fast Path 只记录起止状态与结果摘要，Durable Path 记录完整执行日志、错误日志与共享上下文。
+根据任务路径、依赖和计划层执行原子 Skill，持续更新任务记录并保存可恢复结果。**Fast Path 与 Durable Path 都写入任务记录**（`record_level: lite | full`）：Fast Path 只记录起止状态与结果摘要，Durable Path 记录完整执行日志、错误日志与共享上下文。
 
 ## 2. 执行规则
 
