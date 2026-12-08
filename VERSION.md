@@ -19,6 +19,14 @@
 
 ## 版本列表
 
+### v.1.4.9
+
+- **日期**：2026-12-08
+- **提交**：5c1656e
+- **类型**：小修改
+- **变更**：daily-report v1.6 渐进式披露重构（SKILL.md 拆 core + references），新增会话扫描分组、周块定位、结构校验三个脚本；修复任务记录链路 record_level 与 assertion operator 枚举缺失
+- **归档**：`.claude/history/v.1.4.9.zip`
+
 ### v.1.4.8
 
 - **日期**：2026-11-20
