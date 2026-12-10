@@ -102,9 +102,10 @@ done
 1. **发现与提取**：直接调用本 Skill 自带的扫描脚本，一次拿到目标日期的全部用户请求与分组，**不要手工遍历会话文件**：
 
    ```bash
-   # 脚本与本 SKILL.md 同目录；优先项目内安装，回退全局安装
+   # 脚本与本 SKILL.md 同目录；优先项目内安装，回退本地安装
    SCRIPT="$(dirname "$0")/scan_sessions.py"
    [ -f "$SCRIPT" ] || SCRIPT=".claude/skills/daily-report/scan_sessions.py"
+   [ -f "$SCRIPT" ] || SCRIPT="$HOME/.claude/skills-local/daily-report/scan_sessions.py"
    [ -f "$SCRIPT" ] || SCRIPT="$HOME/.claude/skills/daily-report/scan_sessions.py"
    /usr/bin/python3 -I "$SCRIPT" --date YYYY-MM-DD --min-chars 4
    ```
@@ -189,12 +190,36 @@ done
 
 - 主 Skill 路径：`.claude/skills/daily-report/SKILL.md`
 - 参考文档：`.claude/skills/daily-report/references/`（format / weeks / summary / write / prewarm / history）
-- 会话扫描脚本：`.claude/skills/daily-report/scan_sessions.py`（来源 5 用，纯只读）；全局安装时位于 `~/.claude/skills/daily-report/`，两处内容必须保持一致
+- 会话扫描脚本：`.claude/skills/daily-report/scan_sessions.py`（来源 5 用，纯只读）；本地安装时位于 `~/.claude/skills-local/daily-report/`，两处内容必须保持一致
 - 周块定位脚本：`.claude/skills/daily-report/locate_week.py`（只读，按日期返回行区间）
 - 结构校验脚本：`.claude/skills/daily-report/validate_report.py`（只读，退出码 0 表示通过；写入后必跑）
+- 本地安装目录（同步目标）：`~/.claude/skills-local/daily-report/`
 - 扫描索引（缓存，可随时删除后自动重建）：`~/Desktop/日报/.cache/session-index.json`
 - 输出文件：`~/Desktop/日报/YYYY年MM月.md`
 - 旧版文件（仅迁移时读取，不再写入）：`~/Desktop/日报/YYYY年MM月.txt`
 - 锁目录：`~/Desktop/日报/.lock`
 - 可选参考：`docs/lijianxin/project-planner/`、`docs/lijianxin/tasks/history/`
 - 其他终端会话记录（只读）：`~/.claude/projects/*/*.jsonl`
+
+## 修改本 Skill 后的同步约定
+
+本 Skill 在项目内维护（`.claude/skills/daily-report/`），本机另有一份本地安装副本 `~/.claude/skills-local/daily-report/` 供日常使用。**每次修改本 Skill 的任意文件（`SKILL.md`、`references/`、`*.py`）后，必须立即把整份目录同步到本地安装副本，再报告完成**；不得只改一处就结束。约定对本 Skill 自身的任何改动都生效，包括只改一个字符。
+
+```bash
+cd <项目根>
+rsync -a --delete \
+  --exclude '__pycache__' --exclude '.DS_Store' \
+  .claude/skills/daily-report/ \
+  "$HOME/.claude/skills-local/daily-report/"
+
+# 核对两处一致：dry-run 无输出即一致
+rsync -an --delete \
+  --exclude '__pycache__' --exclude '.DS_Store' \
+  .claude/skills/daily-report/ \
+  "$HOME/.claude/skills-local/daily-report/"
+```
+
+- 同步方向默认「项目 → 本地安装」；若改动发生在本地安装副本（例如现场排错），改完同样反向同步回项目目录，两处始终保持一致。
+- `--delete` 会删除本地安装副本中源目录已不存在的文件，执行前确认本次没有误删。
+- `__pycache__` 与 `.DS_Store` 不参与同步，也不作为不一致的判定依据。
+- 同步失败（权限、磁盘）时如实报告，不宣称已完成，并在输出摘要中说明两处可能不一致。

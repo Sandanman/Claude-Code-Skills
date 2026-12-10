@@ -24,7 +24,7 @@
 - **日期**：2026-12-08
 - **提交**：5c1656e
 - **类型**：小修改
-- **变更**：daily-report v1.6 渐进式披露重构（SKILL.md 拆 core + references），新增会话扫描分组、周块定位、结构校验三个脚本；修复任务记录链路 record_level 与 assertion operator 枚举缺失
+- **变更**：daily-report v1.6 渐进式披露重构（SKILL.md 拆 core + references），新增会话扫描分组、周块定位、结构校验三个脚本；修复任务记录链路 record_level 与 assertion operator 枚举缺失；日报条目20～120、周月报20～100；新增本地同步约定；release-manager 归档后同步四个协作项目
 - **归档**：`.claude/history/v.1.4.9.zip`
 
 ### v.1.4.8

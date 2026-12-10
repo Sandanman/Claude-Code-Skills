@@ -89,6 +89,45 @@ Git 操作交给 `git-assistant` 处理。
 
 创建本主 Skill 或原子 Skill 时，不运行上述复制、压缩和移动流程。
 
+### 4.4 归档后同步
+
+每次归档生成 ZIP 并通过校验后，把同一份归档内容同步到下列协作项目的 `.claude/` 下，覆盖其中的 `rules/`、`skills/`、`settings.json`、`settings.local.json`：
+
+```text
+~/Desktop/sandaman/1-qihoo-code/zyun
+~/Desktop/sandaman/1-qihoo-code/zyun/zyun-fe
+~/Desktop/sandaman/1-qihoo-code/zyun/airun-platform
+~/Desktop/sandaman/3-my-code/jiawei
+```
+
+参考实现：
+
+```bash
+SRC="$PWD"
+for t in \
+  "$HOME/Desktop/sandaman/1-qihoo-code/zyun" \
+  "$HOME/Desktop/sandaman/1-qihoo-code/zyun/zyun-fe" \
+  "$HOME/Desktop/sandaman/1-qihoo-code/zyun/airun-platform" \
+  "$HOME/Desktop/sandaman/3-my-code/jiawei"; do
+  [ -d "$t/.claude" ] || { echo "skip(不存在): $t"; continue; }
+  rsync -a "$SRC/.claude/rules/" "$t/.claude/rules/" || echo "failed: $t/rules"
+  rsync -a "$SRC/.claude/skills/" "$t/.claude/skills/" || echo "failed: $t/skills"
+  cp "$SRC/.claude/settings.json" "$t/.claude/settings.json" || echo "failed: $t/settings.json"
+  cp "$SRC/.claude/settings.local.json" "$t/.claude/settings.local.json" || echo "failed: $t/settings.local.json"
+  echo "synced: $t"
+done
+```
+
+同步规则：
+
+- 只覆盖上面四类目标，不触碰目标项目 `.claude/` 下的其他内容（如 `CLAUDE.md`、`artifacts/`、`docs/`、`governance/`、`project_context.json` 等）。
+- 只覆盖同名文件，不使用 `--delete`：目标项目独有的 Skill、rule 和配置项一律保留。
+- 目标项目或其 `.claude/` 不存在时跳过并在报告中列出，不自动创建项目目录。
+- 同步源为本次归档使用的项目内 `.claude/rules`、`.claude/skills`、`.claude/settings.json`、`.claude/settings.local.json`，与 ZIP 内容保持一致。
+- 用户明确要求归档即视为确认本次同步；归档前展示目标清单与覆盖范围即可，不额外重复确认。
+- 某个项目同步失败不影响其他项目与 ZIP 归档结果，该项目单独记为 `partial` 并在报告中说明。
+- 同步完成后逐项核对（源与目标同名文件一致），核对结果写入输出报告。
+
 ## 5. 安全规则
 
 - 所有版本文档写入、目录创建、复制、压缩和移动操作必须先确认。
@@ -97,6 +136,7 @@ Git 操作交给 `git-assistant` 处理。
 - 不执行 `git add`、`git commit`、`git tag`、`git push`、`reset`、`restore` 或 `stash`。
 - 版本号必须经过格式校验后才能参与路径构造。
 - 不生成虚假提交 hash、测试结果或归档结果。
+- 归档后同步只覆盖 `4.4` 列出的四个协作项目的 `rules/`、`skills/`、`settings.json`、`settings.local.json`；不删除目标项目的其他文件，不修改目标项目的 `CLAUDE.md` 等文档。
 
 ## 6. 输出契约
 
@@ -108,9 +148,13 @@ requires_confirmation: false
 selected_atomic_skills: []
 verification:
   status: passed | partial | failed | not_run
+sync:
+  targets: []
+  skipped: []
+  failed: []
 ```
 
-最终报告包含：意图分类、选中的原子 Skill、版本号、修改或归档路径、确认状态、校验结果和未执行步骤。创建 Skill 阶段必须明确版本更新和归档均为 `not_run`。
+最终报告包含：意图分类、选中的原子 Skill、版本号、修改或归档路径、确认状态、校验结果、同步目标与同步结果，以及未执行步骤。创建 Skill 阶段必须明确版本更新、归档和归档后同步均为 `not_run`。
 
 ## 7. 完成标准
 
@@ -119,6 +163,7 @@ verification:
 - 版本管理仅在确认后更新文档。
 - 归档仅在确认后复制、压缩和移动；ZIP 校验通过后删除本次创建的临时版本目录。
 - 归档 ZIP 位于 `.claude/history/<version>.zip`，且内容校验通过。
+- 归档后同步已执行：`4.4` 中存在的目标项目均已覆盖 `rules/`、`skills/`、`settings.json`、`settings.local.json`，跳过项与失败项已在报告中列出。
 - 未确认、失败或未执行的步骤没有被报告为成功。
 
 ## 8. 版本历史

@@ -125,6 +125,29 @@ def main(argv):
         if i > 0 and line.strip() == "" and lines[i - 1].strip() == "":
             r.add("error", "blank_line", i + 1, "存在连续空行")
 
+    # ---------- 日报条目字数 ----------
+    in_day = False
+    group = None
+    for i, line in enumerate(lines, 1):
+        if line.startswith("### "):
+            in_day = bool(DAY_HEAD_RE.match(line))
+            group = None
+            continue
+        if line.startswith("## ") or line.startswith("# "):
+            in_day = False
+            group = None
+            continue
+        if not in_day:
+            continue
+        if line.startswith("**【") and line.endswith("】**"):
+            group = line[3:-3].strip()
+            continue
+        if group and group != "无记录" and POINT_RE.match(line):
+            n = char_count(line)
+            if not (20 <= n <= 120):
+                r.add("warn", "day_point_length", i,
+                      "条目字数 %d 超出 20～120: %s" % (n, line[:20]))
+
     # ---------- 表格 ----------
     table_ctx = None  # 'week' | 'month'
     for i, line in enumerate(lines, 1):
@@ -156,7 +179,7 @@ def main(argv):
             pts = points_of(content)
             if not pts:
                 r.add("error", "table_points", i, "概述为空")
-            lo, hi = (20, 60) if table_ctx == "week" else (20, 80)
+            lo, hi = (20, 100)
             for p in pts:
                 if not POINT_RE.match(p):
                     r.add("error", "table_point_format", i, "分点未以 `N.` 开头: %s" % p[:20])
