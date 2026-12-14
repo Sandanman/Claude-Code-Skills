@@ -16,10 +16,10 @@ reasoner_instructions: |
 - 分批次提问收集补充信息（框架特定规则）
 - 记录规则来源（config / inferred / user）
 
-- **优先读取**共享上下文 `task_skill.md` 中的 detect-and-scan 输出
+- **优先读取**共享上下文 `docs/lijianxin/tasks/current/task_{任务ID}.md` 中的 detect-and-scan 输出
 - 如果共享上下文无数据，才读取直接输入
 
-- **必须写入**共享上下文 `task_skill.md`
+- **必须写入**共享上下文 `docs/lijianxin/tasks/current/task_{任务ID}.md`
 - 输出内容：confirmedRules + ruleSources + userModifications + userAnswers + probeCode
 
 

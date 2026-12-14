@@ -54,9 +54,10 @@ alwaysApply: true
 - ✅ "需要运行测试吗？"
 ```
 
-### 任务归档
+### 任务记录与归档
 
-- 任务完成后写入 `docs/lijianxin/tasks/current/task_skill.md` 归档记录
+- 任务开始前先在 `docs/lijianxin/tasks/current/` 写入规划态任务文件（plan-first），执行中实时更新，不得任务完成后补写
+- 任务完成后归档到 `docs/lijianxin/tasks/history/YYYY-MM/`
 - 不主动迁移任何文件到项目目录（需用户确认）
 - 不主动修改 CHANGELOG、版本号等版本相关文件
 

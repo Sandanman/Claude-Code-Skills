@@ -50,7 +50,7 @@ cat .claude/skills/<name>/SKILL.md  # 查看特定 Skill 详情
 
 ### 任务状态管理
 
-所有任务状态写入 `docs/lijianxin/tasks/current/task_skill.md`（固定文件名），实时更新原子 skill 状态列和执行日记。任务完成后自动归档到 `docs/lijianxin/tasks/history/YYYY-MM/`。
+所有任务在**执行前**先按模板写入规划态任务文件 `docs/lijianxin/tasks/current/task_{任务ID}.md`（plan-first：子任务全部「待执行」、执行日志仅有「任务创建」一条），执行中实时更新原子 skill 状态列和执行日记，禁止任务完成后补写。任务完成后归档到 `docs/lijianxin/tasks/history/YYYY-MM/`。
 
 ---
 
@@ -60,7 +60,7 @@ cat .claude/skills/<name>/SKILL.md  # 查看特定 Skill 详情
 |------|------|
 | `.claude/skills/orchestrator/SKILL.md` | 统一任务编排器，完整任务流程 |
 | `.claude/skills/orchestrator/skills_register.md` | 主 skill 注册表（意图匹配数据源） |
-| `docs/lijianxin/tasks/current/task_skill.md` | 当前任务状态文件（执行中实时写入） |
+| `docs/lijianxin/tasks/current/task_{任务ID}.md` | 当前任务状态文件（执行前规划态落盘，执行中实时写入） |
 | `.claude/skills/tasks/templates/task_skill_template.md` | 任务文件模板 |
 | `.claude/rules/*.mdc` | 项目编码、语言和工作流规则 |
 | `settings.json` | 团队共用配置：权限、hooks、诊断 |

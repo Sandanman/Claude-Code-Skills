@@ -21,9 +21,9 @@
 S1  需求拆分与验收标准        requirement-generator
         ↓ G1（AC 可执行）
      ┌──────────────┴──────────────┐
-S2A 服务端数据与接口设计      S2B 页面交互设计
+S2A 服务端数据与接口设计      S2B 页面交互设计（必选）
     code-generator(design)        page-layout-designer
-     ↓ G2                          ↓ G2
+     ↓ G2                          ↓ G2 + G2B（页面设计完整）
 S3A 服务端代码生成            S3B 前端代码生成
     code-generator                code-generator
      └──────────────┬──────────────┘
@@ -53,7 +53,21 @@ S9  线上反馈回流（可选）       bug-solver
 | `requirement_doc` | 已有 `requirements_*.json` / `.md` | 跳过并校验；须含 `test_cases` 的 `ac_id` 与 `assertion`，否则回 S1 补齐 |
 | `other_doc_or_text` | 其他文档、图片、自然语言 | 执行，走通用模式 |
 
-起点可由已有产物前移：已存在有效 `page-layout.json` 时 S2B 可跳过；已存在可运行的服务端设计时 S2A 可跳过。跳过阶段必须在摘要中显式标记，不得静默省略。
+起点可由已有产物前移：已存在可运行的服务端设计时 S2A 可跳过。跳过阶段必须在摘要中显式标记原因，不得静默省略。
+
+**S2B 不属于默认可跳过阶段**。只有以下情形允许跳过：
+
+1. S1 产出的 `frontend_modules` 为空（纯服务端需求）；
+2. 用户明确指定 `stop_after` 为 S1 或 S2A；
+3. 已存在的 `page-layout.json` 通过 G2B 全部字段校验，且覆盖本次所有 `frontend_modules`。
+
+以下做法一律不允许：
+
+- 用需求文档中的布局描述、文字说明或原型截图代替 `page-layout.json`；
+- 以「需求里已经写清楚页面怎么排」为理由跳过 S2B；
+- 先写前端代码、事后再补页面设计。
+
+未通过 G2B 就进入 S3B 视为流程违规：必须回到 S2B 补齐页面设计，再重新生成受影响页面的代码。
 
 用户明确说「只做到某阶段」时，在该阶段结束后停止并标记 `stop_after`。
 
@@ -86,19 +100,30 @@ S9  线上反馈回流（可选）       bug-solver
 
 | 项 | 内容 |
 |----|------|
-| 输入 | S1 的 frontend 模块与交互规则；S2A 的接口契约 |
-| 执行 | 场景固定 `from_requirement`；补全布局、组件、交互、方法规格、状态、响应式、视觉规范 |
+| 输入 | S1 的 `frontend_modules` 与交互规则；S2A 的接口契约 |
+| 执行 | 场景固定 `from_requirement`；逐页补全，不得用需求文档中的现成描述代替本阶段的产出 |
+| 必做项 | 页面清单与路由、布局栅格与断点、组件树与 props、交互事件与状态流转、方法规格（入参/出参/调用接口/错误处理）、页面状态（loading/empty/error/success）、响应式行为、视觉规范（间距/字号/圆角/颜色 token） |
 | 产出 | `docs/lijianxin/page-layout-designer/{页面名}_{timestamp}/page-layout.json` 与 `.md` |
-| 完成标准 | final 校验通过，`open_questions` 已按规则处置 |
+| 完成标准 | final 校验通过；每个 `frontend_modules` 模块至少映射一个页面；`open_questions` 已按规则处置 |
 
 **G2 关卡**：S2A 的接口契约与 S2B 的 `methods` 中调用的接口一致；晚到的接口变更必须回写，不得只改一侧。
+
+**G2B 关卡（fact_gate）**：`page-layout.json` 是 S3B 的硬前置，必须同时满足以下条件：
+
+1. 文件存在、可解析、非空；
+2. 含 `pages`、`components`、`interactions`、`methods`、`states`、`responsive`、`visual` 七类字段且均非空；
+3. 每个 `frontend_modules` 模块都能匹配到页面，覆盖率 100%；
+4. 每个页面的 `methods` 都标注了所调用的 `api_contract` 接口，无未定义接口。
+
+任一条件不满足返回 `failed`，阻断 S3B 并回到 S2B 补齐。不得以「需求文档已包含布局信息」为由放行。
 
 ### S3A / S3B：代码生成（code-generator）
 
 | 项 | 内容 |
 |----|------|
-| 输入 | S2A 的设计产物；S2B 的 `page-layout.json`；S1 的 `test_cases` |
-| 执行 | 按场景1（标准化输入）执行；服务端按数据模块纵切，不按 controller/service/dao 横切；前端只实现 page-layout 已定义的行为 |
+| 输入 | S2A 的设计产物；S2B 的 `page-layout.json`（S3B 硬前置）；S1 的 `test_cases` |
+| 前置校验 | 开始 S3B 前必须确认 G2B 已通过并读取 `page-layout.json`；文件缺失或校验未通过时禁止生成前端代码，回 S2B |
+| 执行 | 按场景1（标准化输入）执行；服务端按数据模块纵切，不按 controller/service/dao 横切；前端严格按 page-layout 的页面、组件树、交互与方法规格实现，需求文档只提供业务规则，不作为 UI 依据 |
 | 产出 | 服务端与前端代码文件；终稿说明含文件清单、实现摘要、偏差、验证结果 |
 | 完成标准 | `code-validation` 完成语法、类型、规范检查，并**实际执行测试**，按 `ac_id` 输出 AC—用例判定表 |
 
@@ -176,7 +201,7 @@ S9  线上反馈回流（可选）       bug-solver
 | `server_modules` | S1 | S2A、S3A | 服务端模块、`data_entities`、`api_endpoints` |
 | `frontend_modules` | S1 | S2B、S3B | 前端页面模块 |
 | `api_contract` | S2A | S2B、S3A、S3B | 接口契约，跨轨唯一依据 |
-| `page_layout_path` | S2B | S3B、S6 | `page-layout.json` 路径 |
+| `page_layout_path` | S2B | S3B、S6 | `page-layout.json` 路径；G2B 通过后才可作为 S3B 输入 |
 | `test_result` | S3A/S3B/S4 | S5、S6、S7 | `{ status, passed, failed[], raw_log_path }` |
 | `review_verdict` | S6 | S7 | `pass` / `pass_with_notes` / `block` |
 | `merge_decision` | S7 | S8 | `allow`、`blocking_checks` |
@@ -197,6 +222,7 @@ S9  线上反馈回流（可选）       bug-solver
 3. 服务端与前端按 `api_contract` 对齐，不存在只改一侧的接口变更。
 4. 测试、Review、PR 三段的门禁结论一致：测试全绿 → 无 blocker → Required Check 全绿，任一不成立不得报告 `passed`。
 5. 所有跳过、`partial`、`unresolved`、未执行的校验都已在摘要中如实列出。
+6. S2B 已产出并通过 G2B：每个 `frontend_modules` 模块都有对应页面定义，不存在「有前端代码但无页面设计」的阶段组合。
 
 任一项失败不得报告 `passed`。
 
@@ -234,7 +260,8 @@ S9  线上反馈回流（可选）       bug-solver
 
 - 命中预编排流程时已读取本文件及各阶段 Skill 的 SKILL.md。
 - 所有阶段已执行，或有明确的「已提供 / 已跳过 / stop_after」记录。
-- G1–G6 关卡结果已记录，未通过的关卡已阻断后续阶段。
+- G1–G6 与 G2B 关卡结果已记录，未通过的关卡已阻断后续阶段。
+- S2B 已执行并通过 G2B，前端代码由 `page-layout.json` 驱动生成，未用需求文档描述替代页面设计。
 - 需求文档、设计产物、代码、测试结果、Review 报告、PR 记录、部署验证七类产物齐全且路径可追溯。
 - L1 校验结论、遗留项、任务归档与月度索引完整。
 

@@ -15,7 +15,7 @@ reasoner_instructions: |
 - 生成标准化的 CODE_STYLE.md（含 TypeScript、Vue3、React Hooks 章节）
 - **生成 4维度质量评分（v1.2 新增）**
 
-- **优先读取**共享上下文 `task_skill.md` 中的所有上游skill输出
+- **优先读取**共享上下文 `docs/lijianxin/tasks/current/task_{任务ID}.md` 中的所有上游skill输出
 - 读取 confirmedRules / ruleSources / userModifications / userAnswers / configRules / inferredRules
 
 ## 输出格式

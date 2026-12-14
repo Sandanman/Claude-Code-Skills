@@ -23,7 +23,7 @@ https://github.com/Sandanman/Claude-Code-Skills
 - 统一入口：所有请求由 `orchestrator` 调度
 - Skill 匹配：依据意图、关键词和注册表选择合适的主 Skill
 - DAG 规划：表达 Skill 依赖、执行顺序和并行关系
-- 共享上下文：通过 `task_skill.md` 传递中间结果和任务状态
+- 共享上下文：通过当前任务文件传递中间结果和任务状态
 - 断点恢复：从当前任务文件中的未完成节点继续执行
 - 结果校验：校验原子 Skill 完成标准和整体任务目标
 - 缺失处理：发现能力缺失时记录并进行安全的替代路径处理
@@ -52,7 +52,7 @@ Claude-Code-Skills/
 | 路径 | 作用 |
 |------|------|
 | `.claude/skills/orchestrator/` | 唯一任务编排入口及注册信息 |
-| `docs/lijianxin/tasks/current/task_skill.md` | 当前任务状态、执行日记和共享上下文 |
+| `docs/lijianxin/tasks/current/task_{任务ID}.md` | 当前任务状态、执行日记和共享上下文（执行前先写入规划态） |
 | `docs/lijianxin/tasks/history/YYYY-MM/` | 已完成任务的月度归档 |
 | `.claude/rules/` | 项目通用行为和编码规则 |
 | `.claude/settings.json` | Slash commands 配置 |
@@ -74,7 +74,7 @@ Claude-Code-Skills/
     ↓
 生成任务 DAG
     ↓
-初始化 docs/lijianxin/tasks/current/task_skill.md
+执行前写入规划态任务文件 docs/lijianxin/tasks/current/task_{任务ID}.md
     ↓
 按依赖层执行 Skill，并更新状态和共享上下文
     ↓
@@ -113,7 +113,7 @@ claude --help
 |------|------|------|
 | 主 Skill 目录 | `kebab-case` | `code-generator` |
 | 原子 Skill 目录 | `kebab-case` | `code-validation` |
-| 当前任务文件 | 固定文件名 | `task_skill.md` |
+| 当前任务文件 | `task_{任务ID}.md` | `task_20261118-001.md` |
 | 历史归档目录 | `YYYY-MM/` | `2026-10/` |
 
 ## 相关文档

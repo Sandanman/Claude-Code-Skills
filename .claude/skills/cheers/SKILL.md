@@ -93,7 +93,7 @@ reasoner_instructions: |
 
 **用户可跳过**：如果用户说"跳过扫描"或项目无现有代码，直接进入 Step 3。
 
-**扫描结果写入 task_skill.md 共享上下文**。
+**扫描结果写入当前任务文件（task_{任务ID}.md）的共享上下文**。
 
 ### Step 3: 生成代码风格
 
@@ -103,7 +103,7 @@ reasoner_instructions: |
 
 调用 `.claude/skills/code-style-generator/SKILL.md`，生成项目代码规范。
 
-**结果记录**：key points 精简记录到 task_skill.md，供 Step 4 读取。
+**结果记录**：key points 精简记录到当前任务文件（task_{任务ID}.md），供 Step 4 读取。
 
 #### 3b. personal-code-habits-generator
 
@@ -253,7 +253,7 @@ https://github.com/Sandanman/Claude-Code-Skills
 - **允许跳过**：用户对任何步骤不配合时，允许跳过（记录为 `skipped`），不阻塞后续流程
 - **复用已有文件**：CLAUDE.md 或项目云图存在时跳过对应初始化步骤；`.gitignore` 已含 `/docs/lijianxin/` 时不重复写入
 - **.gitignore 只追加**：仅在缺失时追加 `/docs/lijianxin/`，不改动已有内容
-- **共享上下文**：各 skill 输出写入 task_skill.md，供下游步骤读取，避免重复解析
+- **共享上下文**：各 skill 输出写入当前任务文件（task_{任务ID}.md），供下游步骤读取，避免重复解析
 - **不可覆盖**：不删除用户已修改的 CLAUDE.md 内容，只追加补充
 - **优先级明确**：在 CLAUDE.md 中明确写入"个人风格优先，项目规范兜底"
 

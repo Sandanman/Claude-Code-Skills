@@ -15,7 +15,7 @@ reasoner_instructions: |
 - 扫描代码文件，推断命名规范、Vue3/React Hooks/TS 类型偏好
 - 输出配置规则 + 推断规则的合并结果
 
-- **必须写入**共享上下文 `task_skill.md`
+- **必须写入**共享上下文 `docs/lijianxin/tasks/current/task_{任务ID}.md`
 - 输出内容：configRules + inferredRules + frameworkDetected + scannedFiles + confidence
 
 

@@ -252,7 +252,7 @@ join(dirname(target_path), "{basename(target_path)}.md")
 
 - 主 Skill：`.claude/skills/code-structure-analyzer/SKILL.md`
 - 使用说明：`.claude/skills/code-structure-analyzer/README.md`
-- 共享上下文：`docs/lijianxin/tasks/current/task_skill.md`
+- 共享上下文：`docs/lijianxin/tasks/current/task_{任务ID}.md`
 
 ## 版本
 

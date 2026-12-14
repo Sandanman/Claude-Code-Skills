@@ -92,7 +92,7 @@ status: 启用
 | `dashboard` | 仪表盘和规划存档 |
 | `all` | 日报、周报、仪表盘和规划存档 |
 
-`task_skill.md` 属于共享任务状态，成功执行时始终更新，不受输出偏好限制。
+`docs/lijianxin/tasks/current/task_{任务ID}.md` 属于共享任务状态，成功执行时始终更新，不受输出偏好限制。
 
 ## 输入/输出规范
 
@@ -151,7 +151,7 @@ status: 启用
 | 周报 | `docs/lijianxin/project-planner/weekly_YYYY-Www.md` | 周目标完成率 + 项目进度 + 风险汇总 |
 | 仪表盘 | `docs/lijianxin/project-planner/dashboard_YYYY-MM-DD.md` | 多项目汇总表格 + 进度条 + 预警状态 |
 | 规划存档 | `docs/lijianxin/project-planner/planning_archive.md` | 迭代规划存档（含里程碑和偏差系数） |
-| 任务状态 | `docs/lijianxin/tasks/current/task_skill.md` | 写入任务状态管理 |
+| 任务状态 | `docs/lijianxin/tasks/current/task_{任务ID}.md` | 写入任务状态管理 |
 
 ---
 
@@ -385,7 +385,7 @@ EWMA_偏差系数计算：
 5. **偏差系数已计算**：EWMA 偏差系数正确，含可信度标注；无历史数据时明确标记无历史参考。
 6. **超期预警已生成**：黄、橙、红分级准确，且工时偏差、日期延期和进度落后不混用。
 7. **请求的输出已生成**：按 `output_preference` 写入对应文件和规划存档。
-8. **任务状态已更新**：成功执行时 `task_skill.md` 状态正确。
+8. **任务状态已更新**：成功执行时 `docs/lijianxin/tasks/current/task_{任务ID}.md` 状态正确。
 
 ---
 
@@ -399,7 +399,7 @@ EWMA_偏差系数计算：
 4. 校验未排程任务均记录原因、影响范围和建议动作。
 5. 校验偏差系数、EWMA、可信度、健康度和预警等级可计算且边界处理正确。
 6. 校验 Markdown 文件可读取，表格和代码块结构完整。
-7. 校验 `task_skill.md` 已写入当前任务状态、执行结果和问题记录。
+7. 校验 `docs/lijianxin/tasks/current/task_{任务ID}.md` 已写入当前任务状态、执行结果和问题记录。
 8. 增量更新时校验受影响任务及其依赖链已重算，未受影响的历史结果未被改写。
 9. 任一校验失败时不得报告 `passed`；根据影响返回 `partial` 或 `failed`。
 
@@ -451,8 +451,8 @@ EWMA_偏差系数计算：
 
 - 主 Skill 路径：`.claude/skills/project-planner/SKILL.md`
 - 输出目录：`docs/lijianxin/project-planner/`
-- 共享上下文：`docs/lijianxin/tasks/current/task_skill.md`
-- 任务状态：`docs/lijianxin/tasks/current/task_skill.md`
+- 共享上下文：`docs/lijianxin/tasks/current/task_{任务ID}.md`
+- 任务状态：`docs/lijianxin/tasks/current/task_{任务ID}.md`
 
 ---
 

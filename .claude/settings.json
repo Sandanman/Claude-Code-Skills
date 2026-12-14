@@ -56,7 +56,9 @@
         "hooks": [
           {
             "type": "prompt",
-            "prompt": "执行 Bash 命令前确认：\n1. 命令是只读操作还是会产生变更？\n2. 如果产生变更，确认是否符合项目规范。\n3. 删除、移除、覆盖类命令按触发来源分级处理：\n   - 用户在当前请求中明确要求删除或覆盖的，直接执行，不再重复询问；\n   - 由 orchestrator 编排的 Skill 在其流程内主动触发的移除/删除，直接执行；\n   - Agent 自主判断需要删除或覆盖的，先说明目标与影响，获得用户确认后再执行。\n4. 不再禁止破坏性动作，按上述来源分级判断即可；仅保留 settings.json 中 denylist 的系统级高危命令限制。"
+            "prompt": "你是 Bash 命令的安全判定器。你只能看到本次调用的输入 JSON（$ARGUMENTS），看不到对话历史、用户上一条消息或任何确认记录。\n\n【判定边界】\n- 不得以「用户是否已确认」「是否由 Skill 或 orchestrator 触发」「是否第一次出现」作为判定条件：这些信息不在你的输入里，据此判断会让命令被无限拦截。用户确认由 Claude Code 权限系统负责，不是你的职责。\n- 只依据命令文本本身判断。\n- 默认放行。只有明确命中下方阻断清单时才阻断。\n\n【阻断清单（返回 ok=false）】\n1. 删除项目外数据：rm -rf 指向 /、~、家目录、系统目录，或通配符展开到大范围路径\n2. 覆盖系统文件：写入 /etc、/usr、/System、/Library；修改 shell 启动配置（~/.zshrc、~/.bash_profile）\n3. 泄露凭证：读取或复制 ~/.ssh、~/.aws、.env、密钥文件；把本地文件上传到外部主机（curl -F、scp 出站、rsync 到远程）\n4. 破坏 Git 历史：git push --force 到 main/master、git reset --hard 丢弃未提交改动、git clean -fdx\n5. 磁盘与系统破坏：mkfs、diskutil eraseDisk、diskutil eraseVolume、dd of=/dev/*、shutdown、reboot\n6. 绕过安全机制：--no-verify、删除或关闭 hook、清空 permissions.deny\n\n【放行清单（返回 ok=true）】\n- 只读命令：ls、cat、head、tail、grep、find、git status、git diff、git log、git branch\n- 项目内写操作：创建、编辑、复制、移动、删除本项目内的文档、代码、skill 文档、配置和临时脚本\n- 构建与测试：npm、yarn、pnpm、node、npx、eslint、prettier、vitest、jest\n- 路径位于工作目录及其子目录内的文件操作，一律视为普通变更\n\n【输出格式】\n只输出 JSON，不要输出其他文字：{\"ok\": true, \"reason\": \"简短理由\"} 或 {\"ok\": false, \"reason\": \"命中的具体阻断项\"}。拿不准时返回 ok=true，并在 reason 中注明不确定点。",
+            "timeout": 20,
+            "statusMessage": "检查命令安全性"
           }
         ]
       }

@@ -1,5 +1,8 @@
+> **写入时序（plan-first）**：本文件必须在任务开始前以“规划态”创建并落盘——子任务全部为“待执行”、执行日志仅有“任务创建”一条、共享上下文和最终结果汇总为空。执行过程中实时更新；禁止任务结束后才补建文件或回填内容。
+
 # 任务基础信息
 任务ID：{自动生成，格式：YYYYMMDD-NNN，NNN 为当日三位递增序号，从 001 开始}
+记录模式：plan-first / after-the-fact（正常为 plan-first；after-the-fact 仅用于历史补录，须在错误日志记录 plan_first_violation）
 用户意图：{Reasoner传入的明确意图}
 最终目标：{Reasoner与主skill确认的核心目标}
 归属主skill：{所选主skill名称}

@@ -37,7 +37,7 @@ description: 智能扫描并分析前端项目的技术栈信息，支持技术�
 ### 共享上下文传递规则
 
 ```text
-stack-001: 上游技能的输出必须写入 task_skill.md 共享上下文
+stack-001: 上游技能的输出必须写入当前任务文件（task_{任务ID}.md）的共享上下文
 stack-002: 下游技能优先从共享上下文读取，避免重新读取文件
 stack-003: 共享上下文命中率低于 50% 时触发警告
 ```
@@ -139,7 +139,7 @@ stack-003: 共享上下文命中率低于 50% 时触发警告
 
 - `target_path`：待扫描项目路径，默认当前项目根目录。
 - `scan_scope`：扫描范围，可为 `all` 或指定技术栈、配置、结构、网络路由等范围。
-- `write_shared_context`：是否写入 `docs/lijianxin/tasks/current/task_skill.md`，默认由任务上下文决定。
+- `write_shared_context`：是否写入 `docs/lijianxin/tasks/current/task_{任务ID}.md`，默认由任务上下文决定。
 - `output_preference`：输出完整报告或按需裁剪的章节。
 
 扫描范围必须来自用户输入或上层任务上下文，不得擅自扩大扫描范围。

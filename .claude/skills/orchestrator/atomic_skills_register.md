@@ -4,7 +4,7 @@
 
 version: 1.5
 说明：
-1. 原子技能仅供对应主技能读取，用于生成 `task_skill.md`
+1. 原子技能仅供对应主技能读取，用于生成 `docs/lijianxin/tasks/current/task_{任务ID}.md`
 2. 所有原子技能需在本文件注册，未注册技能不允许被主技能选择和执行
 3. 新增、删除或修改原子技能时，同步更新本文件
 
@@ -221,7 +221,7 @@ atomic_skills:
     status: 启用
     parallel_group: 2
   - name: skill-stack-context
-    core_ability: 将所有原子技能的执行结果写入 task_skill.md 共享上下文，供下游技能复用
+    core_ability: 将所有原子技能的执行结果写入当前任务文件（task_{任务ID}.md）的共享上下文，供下游技能复用
     depend: 所有前置技能
     status: 启用
 

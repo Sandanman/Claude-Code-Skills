@@ -11,7 +11,7 @@ name: scan-object-info/skill-stack-context
 ## 1. 核心定位
 
 核心价值：
-- **TSV 通道**：上游技能输出通过 task_skill.md 传递给下游，避免重复解析
+- **TSV 通道**：上游技能输出通过当前任务文件（task_{任务ID}.md）传递给下游，避免重复解析
 - **命中率追踪**：统计共享上下文命中率，< 50% 触发警告
 
 ---
@@ -76,7 +76,7 @@ def assess_stack_efficiency():
 ## 4. TSV 直传规则
 
 ```
-stack-001: 上游技能的输出必须写入 task_skill.md 共享上下文
+stack-001: 上游技能的输出必须写入当前任务文件（task_{任务ID}.md）的共享上下文
 stack-002: 下游技能优先从共享上下文读取，避免重新读取文件
 ```
 
@@ -88,9 +88,9 @@ skill-stack-context 写入的上下文由 orchestrator 在任务生成阶段读�
 
 ```
 scan-object-info 执行
-    → skill-stack-context 写入共享上下文（task_skill.md）
+    → skill-stack-context 写入共享上下文（当前任务文件 task_{任务ID}.md）
     → orchestrator 读取上下文，传递给 code-generator / requirement-generator 等
-    → 下游技能从 task_skill.md 读取，无需重新扫描项目文件
+    → 下游技能从当前任务文件读取，无需重新扫描项目文件
 ```
 
 ---
