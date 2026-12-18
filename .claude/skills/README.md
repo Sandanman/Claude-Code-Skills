@@ -2,9 +2,9 @@
 
 ## 当前版本
 
-- **版本**：v.1.4.10
+- **版本**：v.1.4.15
 - **最后更新时间**：见本次提交记录
-- **变更**：任务记录改为 plan-first，执行前写入规划态、执行中实时更新；`task_skill.md` 统一为 `task_{任务ID}.md`；ai-native-delivery 新增 S2B 强制环节与 G2B 门禁；PreToolUse Bash hook 改为危险清单判定
+- **变更**：落地 Harness v1 缺失能力探索协议（harness-explorer 三层只读探索、三道停止线、输出契约与沉淀记录）
 
 ## 版本信息
 
