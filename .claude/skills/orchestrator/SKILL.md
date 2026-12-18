@@ -70,7 +70,7 @@ Fast Path 默认跳过历史检索、完整 DAG、完整任务模板和反思循
 
 以下情况必须使用 Durable Path：多主 Skill、依赖或多步骤、低置信度、匹配歧义、需要用户确认、跨步骤共享上下文、需要暂停/恢复、重试、高风险写操作或不可逆副作用。
 
-Durable Path 保留历史检索、DAG、任务状态、错误恢复、分级校验和归档能力。Fast Path 执行中一旦触发上述条件，只能单向升级为 Durable Path，并保留已有意图、匹配结果和执行上下文。
+Durable Path 保留历史检索、DAG、任务状态、错误恢复、分级校验和归档能力。Fast Path 执行中一旦触发上述条件，只能单向升级为 Durable Path，并保留已有意图、匹配结果和执行上下文。命中“缺失能力与 Harness 探索”（见 9.5 节）时，Fast Path 同样必须升级为 Durable Path。
 
 两条路径共享意图、匹配、结果和安全协议，但不强制执行相同的步骤集合。
 
@@ -125,7 +125,7 @@ Durable Path 保留历史检索、DAG、任务状态、错误恢复、分级校�
 
 处理分支：
 
-- 无匹配：记录 `missing_skills.md`，尝试自主执行；无法执行时向用户说明原因和可行的重试方式。
+- 无匹配：记录 `missing_skills.md`；命中 `HARNESS_CONFIG.enabled` 时按 9.5 节调度 `harness-explorer`（探索前向用户输出“需要 Harness（含探索计划）”，无需用户确认）；无法执行时向用户说明原因和可行的重试方式。
 - 单匹配且置信度足够：直接选择唯一候选，不重复澄清。
 - 多匹配或分数接近：展示必要候选并请求用户选择。
 
@@ -166,7 +166,7 @@ Durable Path 保留历史检索、DAG、任务状态、错误恢复、分级校�
 - 禁止把结果反写成计划：执行日志中的每条事件必须真实发生过。
 - 未落盘规划态任务文件即开始执行属于编排违规；继续执行前必须先补落盘，并在错误日志记录 `plan_first_violation`。
 
-Fast Path 只检查选中 Skill 是否存在依赖，不生成完整 DAG；但**仍生成精简任务记录**（`record_level: lite`，同样必须先于执行落盘）。发现依赖、第二个 Skill、确认节点、重试需求或跨步骤上下文时，升级为 Durable Path，并在**同一任务文件**上补全为完整记录，不新建文件、不另起任务序号。
+Fast Path 只检查选中 Skill 是否存在依赖，不生成完整 DAG；但**仍生成精简任务记录**（`record_level: lite`，同样必须先于执行落盘）。发现依赖、第二个 Skill、确认节点、重试需求或跨步骤上下文时，升级为 Durable Path，并在**同一任务文件**上补全为完整记录，不新建文件、不另起任务序号。命中 9.5 节“缺失能力与 Harness 探索”时，探索计划属于任务规划的一部分，**必须在调用 `harness-explorer` 之前随任务文件落盘**，禁止探索完成后再补记。
 
 Durable Path 执行：
 
@@ -240,6 +240,47 @@ Fast Path 直接执行唯一低风险目标，不默认重试或持久化。Dura
 | Review 后 | 无未处理的高危 finding（`semantic_gate`） |
 | 合入前 | Required Check 全部 success（`fact_gate`） |
 
+## 9.5 缺失能力与 Harness 探索（Harness v1）
+
+### 9.5.1 触发条件
+
+满足以下任一条件时，orchestrator 调度 `harness-explorer` 原子 Skill：
+
+- 无匹配主 Skill；
+- 主 Skill 执行中发现原子 Skill 缺失；
+- 预编排阶段引用的 Skill 未启用；
+- Gate 因能力缺失阻塞。
+
+### 9.5.2 用户输出与确认
+
+- 调度前向用户输出：`需要 Harness：{缺失能力}，探索计划：{L1/L2/L3 说明}`。
+- **无需用户确认**（`HARNESS_CONFIG.notify_user: true`）。
+- 涉及写入、删除、Git 写、部署、外部系统写入等副作用操作时，仍按 9.2 节必须确认，不得借探索绕过。
+
+### 9.5.3 探索规则
+
+- 三层：L1 本地扫描 → L2 subAgent 近场 → L3 远场（WebSearch + subAgent 实现 + 验证）；探索层之间不重试。
+- 默认只读；L1/L2 仅允许只读操作。
+- 三道停止线：预算耗尽（工具调用 / subAgent 次数 / 墙钟时长任一达上限）、置信度 < 0.5、破坏性风险 → 立即停止进入安全层。
+- 预算上限取 `config.md` 的 `HARNESS_CONFIG`；预算使用可观测代理量核算，不使用 token 百分比。
+
+### 9.5.4 产出与记录
+
+- 探索报告必须满足 `harness-explorer` 的输出契约 JSON（`outcome`、`confidence`、`stop_reason` 等）。
+- 成功模式写入 `pattern_library.md`；失败与缺失写入 `missing_skills.md`。
+- 同一模式复用次数 ≥ `promotion_threshold`（默认 3）时，只在输出摘要中建议升级为正式原子 Skill，不自动写入。
+
+### 9.5.5 终止与失败
+
+- 探索成功后结果注入主流程，按原计划继续执行与校验。
+- 探索失败或命中停止线时进入安全层，输出失败报告：缺失资源、已尝试路径、停止原因、部分成果、用户可选后续方案。
+
+### 9.5.6 可观测输出与预判
+
+- 探索过程向用户流式输出：`[Harness L1] 本地扫描… 置信度 {n} → 进入 L2`。
+- 规划阶段可对高风险缺失节点做预判标记，串行预探索并缓存（`cache_results`）；不做后台并行预探索。
+- 任务文件“Harness 探索”区块需实时记录预算消耗（工具调用 / subAgent / 分钟）、当前层、置信度与停止原因。
+
 ## 10. 步骤 6：任务恢复
 
 Durable Path 发现任务状态时，读取任务 ID、路由模式、依赖、已完成结果、错误日志、校验级别和共享上下文。已完成的 Skill 不重复执行；`待恢复` Skill 先验证已有输出和外部副作用，再决定是否重试。
@@ -265,6 +306,7 @@ Durable Path 发现任务状态时，读取任务 ID、路由模式、依赖、�
 - 关键产出
 - 校验结论、未通过项和偏差（如适用）
 - 失败、升级、重试或暂停信息
+- Harness 探索信息（如触发）：是否触发 / 层数 / 结果 / 停止原因
 
 固定摘要格式：
 
@@ -305,6 +347,7 @@ Durable Path 发现任务状态时，读取任务 ID、路由模式、依赖、�
 - `skill-matcher`
 - `task-generator`
 - `execution-controller`
+- `harness-explorer`
 - `result-validator`
 - `task-archiver`
 

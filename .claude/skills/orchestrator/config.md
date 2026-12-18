@@ -168,7 +168,29 @@ VALIDATION_CONFIG = {
 
 没有量化目标时偏差标记为“不适用”，不强行计算。
 
-## 10. 归档
+## 10. Harness 探索配置
+
+```python
+HARNESS_CONFIG = {
+    "enabled": True,
+    "exploration_levels": [1, 2, 3],
+    "max_tool_calls": 20,
+    "max_subagents": 1,
+    "max_duration_minutes": 5,
+    "confidence_min": 0.5,
+    "destructive_risk_stop": True,
+    "notify_user": True,          # 触发前向用户输出“需要 Harness”，无需确认
+    "cache_results": True,
+    "promotion_threshold": 3,
+}
+```
+
+- 预算使用可观测代理量（工具调用次数 / subAgent 次数 / 墙钟时长）核算，不使用 token 百分比。
+- 触发探索时 Fast Path 必须升级 Durable Path。
+- 探索成功模式记入 `pattern_library.md`；失败与缺失记入 `missing_skills.md`。
+- 自动写入 `.claude/skills/` 或注册表不在 v1 协议范围内。
+
+## 11. 归档
 
 ```python
 ARCHIVE_CONFIG = {

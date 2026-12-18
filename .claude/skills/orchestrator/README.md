@@ -26,6 +26,17 @@ Durable Path 按需归档
 
 预编排流程是预先定义的多主 Skill 固定链路，注册在 `pipelines_register.md`，流程文件位于 `pipelines/`。主 Skill 匹配之前先检查该注册表：命中则直接按流程执行（固定走 Durable Path），未命中再走常规单 Skill 匹配。
 
+## 缺失能力与 Harness 探索（v1）
+
+能力缺失时（无匹配主 Skill / 原子 Skill 缺失 / 预编排 Skill 未启用 / Gate 因能力缺失阻塞），orchestrator 调度 `atomic-skills/harness-explorer/SKILL.md`：
+
+- 调度前向用户输出“需要 Harness（含探索计划）”，**无需用户确认**；
+- 三层探索：L1 本地扫描 → L2 subAgent 近场 → L3 远场（WebSearch）；
+- 三道停止线：预算耗尽（工具调用 / subAgent 次数 / 时长）、置信度 < 0.5、破坏性风险；
+- 默认只读；触发探索时 Fast Path 升级 Durable Path；
+- 成功模式记入 `pattern_library.md`，失败与缺失记入 `missing_skills.md`；
+- 配置见 `config.md` 的 `HARNESS_CONFIG`。
+
 | 流程 | 链路 | 触发示例 |
 |------|------|---------|
 | `frontend-page-development` | requirement-generator → page-layout-designer → code-generator | 依照需求文档 {文档链接} 完成前端页面 |

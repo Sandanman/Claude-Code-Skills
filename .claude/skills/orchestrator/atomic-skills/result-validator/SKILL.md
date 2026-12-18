@@ -30,6 +30,8 @@ L0 不读取历史、不计算复杂偏差、不执行反思，也不创建任�
 - 关键输出与用户目标的一致性。
 - 必要时计算有明确依据的偏差。
 - 错误、风险和恢复状态。
+- 若触发 Harness 探索：探索报告是否满足 `harness-explorer` 输出契约（`outcome`、`confidence`、`stop_reason`、`budget_used` 等字段完整），探索产物是否可追溯；未带契约或缺少必填字段视为不通过。
+- 若触发 Harness 探索：`missing_skills.md` / `pattern_library.md` 是否已按规则记录；升级建议是否仅作为建议输出，未自动写入 `.claude/skills/`。
 
 没有量化目标时，偏差返回“不适用”，不得虚构数值。
 

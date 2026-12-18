@@ -2,7 +2,7 @@
 
 > 主技能索引请查看 `skills_register.md`。
 
-version: 1.5
+version: 1.6
 说明：
 1. 原子技能仅供对应主技能读取，用于生成 `docs/lijianxin/tasks/current/task_{任务ID}.md`
 2. 所有原子技能需在本文件注册，未注册技能不允许被主技能选择和执行
@@ -34,6 +34,11 @@ atomic_skills:
     depend: task-generator
     status: 启用
     route_role: 所有路径
+  - name: harness-explorer
+    core_ability: 缺失能力时的兜底探索原子 Skill；按三层探索（本地扫描 → subAgent 近场 → WebSearch 远场）产出契约报告，受三道停止线与可观测预算约束
+    depend: intent-recognition, skill-matcher
+    status: 启用
+    route_role: Durable Path 缺失能力分支
   - name: result-validator
     core_ability: 按 L0/L1/L2 分级校验结果，仅在失败、高风险或用户要求时执行有限反思
     depend: execution-controller
@@ -599,4 +604,4 @@ atomic_skills:
 ---
 
 **版本**: 1.6
-**最后更新**: 2026-12-07
+**最后更新**: 2026-12-17

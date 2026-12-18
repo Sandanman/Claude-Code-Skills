@@ -407,19 +407,28 @@ docs/lijianxin/tasks/current/task_{任务ID}.md
 
 确认信息至少包括动作、影响范围、可回滚性、取消后的状态和副作用。未确认时只能规划、检查或预览；不得通过自动重试、降级路径或自主探索绕过确认。
 
-## 10. 缺失 Skill 与自主探索
+## 10. 缺失 Skill 与自主探索（Harness v1）
 
-### 10.1 当前已确认能力
+### 10.1 当前已确认能力（v1 协议）
 
-当前规范允许无匹配时记录 `missing_skills.md`，并判断是否能安全地通过已有 Skill 或基础工具完成任务。但项目没有名为 `autonomous-exploration`、`explorer` 或类似的独立 Skill，也没有探索预算、探索结果对象、停止控制器或轨迹记录模块。
+无匹配主 Skill、主 Skill 发现原子 Skill 缺失、预编排阶段引用的 Skill 未启用、Gate 因能力缺失阻塞时，由 Orchestrator 调度编排器下属的原子 Skill `harness-explorer` 执行缺失能力探索（协议见 `SKILL.md` 的“缺失能力与 Harness 探索”及 `atomic-skills/harness-explorer/SKILL.md`）。
 
-因此，“自主探索”当前只能理解为 Claude 按安全边界调用 `Glob`、`Grep`、`Read`、`Agent`、`WebSearch` 等工具的 fallback 约定，不是自动运行能力。
+v1 协议范围：
+
+- **触发即告知**：调度 `harness-explorer` 前向用户输出“需要 Harness（含探索计划）”，**不再需要用户确认**；涉及写入、删除、Git 写、部署、外部系统写入等副作用操作仍按第 9.2 节处理，必须确认。
+- **默认只读探索**：三层探索只允许只读工具调用；不得借探索绕过 Gate 或确认协议。
+- **三层探索**：L1 本地扫描（注册表、`.claude/skills/` 相近能力、可组合替代、pattern 库）→ L2 subAgent 近场（只读 subAgent 用基础工具尝试）→ L3 远场（WebSearch + subAgent 实现 + 验证，执行前输出需要 Harness 提示，不等待确认）。
+- **三道停止线**：探索预算耗尽（工具调用次数、subAgent 次数、墙钟时长任一达上限）、置信度 < 0.5、命中破坏性风险（删除、Git 写、生产部署等）→ 立即停止进入安全层。
+- **结构化产出**：探索报告满足输出契约 JSON（`outcome`、`confidence`、`stop_reason` 等），成功模式记入 `pattern_library.md`，失败与缺失记入 `missing_skills.md`（升级为 Skill 演化需求库）。
+- **时序**：探索计划属于任务规划的一部分，必须在调用 `harness-explorer` 之前随任务文件落盘；触发探索时 Fast Path 必须升级为 Durable Path。
+
+探索预算用可观测代理量（工具调用次数 / subAgent 启动次数 / 墙钟时间）核算，不使用 token 百分比。
 
 ### 10.2 安全处理原则
 
 缺失能力时应按以下顺序判断：
 
-1. 是否有已注册且职责相近的主 Skill；
+1. 是否有已注册且职责相近的主 Skill（L1 本地扫描）；
 2. 是否能用所属主 Skill 的既有原子步骤安全替代；
 3. 是否可以仅进行只读检查、规划或预览；
 4. 若不能安全完成，记录缺失能力并输出可行动的失败报告。
@@ -428,9 +437,17 @@ docs/lijianxin/tasks/current/task_{任务ID}.md
 
 失败报告应包含：缺失资源、缺失功能、所在步骤、已经尝试的路径、停止原因、部分成果和用户可选的后续方案。
 
-### 10.3 `missing_skills.md`
+### 10.3 `missing_skills.md` 与 `pattern_library.md`
 
-当前至少承担缺失能力记录功能。将其升级为完整的 Skill 演化需求库、沉淀探索模式或自动生成正式 Skill，属于待确认的未来方案，不应视为当前运行机制。
+`missing_skills.md` 已升级为结构化 Skill 演化需求库（记录缺失类型、缺失位置、已探索路径、置信度、停止原因、临时替代方案、建议补充方式、处理状态）。探索成功模式记入 `pattern_library.md`；同一模式复用次数 ≥ 3 时，在输出摘要中建议升级为正式原子 Skill，须经用户确认后由 `skill-creator-orchestrator` 流程创建，不自动写入。自动生成正式 Skill 仍属未来方案。
+
+### 10.4 仍属未来规划的内容
+
+- 后台并行预探索（Claude subAgent 为同步执行，v1 不做；预判只做规划阶段标记 + 串行预探索并缓存）；
+- 自动 Pattern → 正式 Skill 升级；
+- 独立探索控制器/自动运行能力。
+
+因此，自主探索当前仍是 Claude 按协议调用工具的能力，不是独立运行时。
 
 ## 11. Durable 归档
 
@@ -508,7 +525,7 @@ Skill 文档版本、执行规则版本和项目发布版本分别管理。改�
 - 断点恢复规则；
 - L0/L1/L2 分级校验协议；
 - Durable Path 归档流程、目录结构和任务归档文件；
-- 缺失 Skill 的 Markdown 记录机制；
+- Harness v1 协议：`harness-explorer` 原子 Skill、三层探索、三道停止线、可观测预算、`missing_skills.md` 演化需求库与 `pattern_library.md`；
 - 对高风险和不可逆操作的确认协议；
 - Skill 创建、注册、迁移、并发和幂等规则及检查清单。
 
@@ -525,8 +542,7 @@ Skill 文档版本、执行规则版本和项目发布版本分别管理。改�
 - Task Folding、Pattern Mining、Skill Stacking；
 - 后台预探索和零等待注入；
 - 独立自主探索 Agent；
-- 探索预算、缓存和自动停止控制器；
-- Pattern 库及自动演化为正式 Skill；
+- 自动 Pattern → 正式 Skill 升级（v1 只输出建议，需用户确认）；
 - 自动任务状态数据库、锁和恢复执行器；
 - 自动归档程序；
 - Hermes；
@@ -548,16 +564,19 @@ Hermes 属于未来规划能力。当前项目没有 Hermes 的 Skill、注册�
 
 ### 14.3 自主探索与 subAgent
 
-自主探索和 subAgent 协同属于未来规划。历史方案提出本地 Skill 扫描、subAgent 近场探索、WebSearch 远场探索和后台预探索，后续需要单独确定：
+自主探索的 v1 范围已写入第 10 节（Harness v1：只读三层探索、三道停止线、向用户输出需要 Harness、无需确认）。以下内容仍属未来规划：
 
-- 探索的适用范围和停止条件；
-- 是否仅允许只读探索；
-- subAgent 是否允许直接写入项目；
-- 哪些操作必须先取得用户确认；
-- 探索结果是否可以注入当前任务；
-- 是否需要独立预算、缓存和执行记录。
+- 后台并行预探索（提前启动 subAgent 与主流程并行）；v1 只做规划阶段预判标记 + 串行预探索并缓存；
+- 自动 Pattern → 正式 Skill 升级；
+- 独立探索运行时、自动停止控制器或探索缓存服务。
 
-在该能力正式设计并实现前，只能按第 10 节的安全、可解释 fallback 处理。
+后续需要单独确定的项：
+
+- 探索的适用范围和停止条件（v1 默认值已写入 `config.md` 的 `HARNESS_CONFIG`）；
+- subAgent 是否允许直接写入项目（v1 默认只读，写入必须确认）；
+- 探索结果是否可以注入当前任务（v1 允许注入结构化探索报告）。
+
+在该能力正式升级前，按第 10 节 v1 协议与安全 fallback 处理。
 
 ### 14.4 `subskill` 与 `atomic skill`
 

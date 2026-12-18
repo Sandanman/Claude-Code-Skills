@@ -45,6 +45,17 @@
 {核心输出}
 <!-- /atomic-skill: {原子skill名称} -->
 
+# Harness 探索（仅在触发缺失能力探索时填写）
+触发原因：{无匹配主skill / 原子skill缺失 / 预编排skill未启用 / Gate因能力缺失阻塞}
+缺失能力：{主skill或原子skill名称及所在DAG节点}
+探索计划：{L1 本地扫描 → L2 subAgent 近场 → L3 远场；调用前已向用户输出“需要 Harness”}
+当前层：{L1/L2/L3}
+预算消耗：工具调用 {n}/{max_tool_calls}；subAgent {n}/{max_subagents}；耗时 {n}/{max_duration_minutes} 分钟
+置信度：{0-1 或 不适用}
+停止原因：{无 / budget_exhausted / low_confidence / destructive_risk / layers_exhausted}
+探索结果引用：{输出契约 JSON 摘要或“无”}
+沉淀记录：{pattern_library.md 模式ID / missing_skills.md 记录时间 / 无}
+
 # 最终结果汇总
 结果内容：{汇总结果}
 是否符合目标：{是/否/部分}

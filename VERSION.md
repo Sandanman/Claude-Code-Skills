@@ -14,6 +14,7 @@
 - 运行状态：`docs/lijianxin/tasks/current/task_YYYYMMDD-NNN.md`
 - 历史任务：`docs/lijianxin/tasks/history/YYYY-MM/`
 - 共享上下文：由当前任务文件承载，供有依赖关系的 Skill 传递中间结果
+- Harness v1：`orchestrator` 下属 `harness-explorer` 原子 Skill，三层只读探索 + 三道停止线，缺失记录 `missing_skills.md`，成功模式 `pattern_library.md`
 
 ---
 
