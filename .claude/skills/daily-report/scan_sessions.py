@@ -34,6 +34,8 @@ def parse_args(argv):
     ap.add_argument("--max-text", type=int, default=300, help="单条请求文本截断长度，0 表示不截断")
     ap.add_argument("--min-chars", type=int, default=0,
                     help="过滤掉少于该字符数的请求（噪声过滤），0 表示不过滤；建议 4")
+    ap.add_argument("--groups-only", action="store_true",
+                    help="只输出 groups（不输出扁平 items），避免每条请求重复出现两次，减少进入上下文的 token")
     ap.add_argument("--prune-days", type=int, default=120, help="索引中超过该天数未更新的记录清理掉")
     ap.add_argument("--no-index", action="store_true", help="不读不写索引，全量扫描")
     ap.add_argument("--rebuild", action="store_true", help="丢弃已有索引后重建")
@@ -347,7 +349,10 @@ def main(argv):
     if not args.no_index:
         save_index(args.index, index, args.prune_days)
 
-    out = {"date": target, "stats": stats, "groups": groups, "items": items}
+    stats["items_total"] = len(items)
+    out = {"date": target, "stats": stats, "groups": groups}
+    if not args.groups_only:
+        out["items"] = items
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")
     return 0

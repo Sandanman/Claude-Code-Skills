@@ -24,7 +24,7 @@
 
 - **日期**：2026-12-18
 - **类型**：小修改
-- **变更**：落地 Harness v1 缺失能力探索协议（harness-explorer 三层只读探索、三道停止线、输出契约、missing_skills/pattern 沉淀与校验接入）
+- **变更**：落地 Harness v1 缺失能力探索协议（harness-explorer 三层只读探索、三道停止线、输出契约、missing_skills/pattern 沉淀与校验接入）；日报 Skill 降低上下文开销（fork、区间读写脚本）
 - **归档**：`.claude/history/v.1.4.15.zip`
 
 ### v.1.4.10

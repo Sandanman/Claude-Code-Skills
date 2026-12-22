@@ -1,7 +1,8 @@
 ---
 name: daily-report
 description: 生成并维护桌面月度日报、周报、月报（~/Desktop/日报/YYYY年MM月.md）。默认整理今日工作，也支持按指定日期补写；会汇总本机其他终端当天的工作，并兼容迁移旧版 .txt 日报。
-version: 1.6
+version: 1.7
+context: fork
 match_keywords:
   - 日报
   - 周报
@@ -19,6 +20,13 @@ status: 启用
 # Daily Report 主 Skill（桌面月度日报 / 周报 / 月报生成器）
 
 > 把某一天的实际工作整理成 Markdown 日报，按月写入 `~/Desktop/日报/YYYY年MM月.md`；日报按周分组，每周附周报，月末附月报。默认今日，可指定日期；同日重复执行只追加不重复的内容；多个终端可同时读取和写入。
+
+## 运行方式（context: fork）
+
+本 Skill 以 `context: fork` 在独立 subagent 中运行，不继承主会话历史，避免每次调用都重复读取长会话缓存；只把摘要回传主会话。
+
+- fork 后**看不到当前会话**，因此「内容来源」中优先级 2（当前会话已完成的实际工作）不再自动可用；需要时由调用方通过 `items` 参数传入，或依赖来源 3/4/5（git、任务归档、会话扫描，其中会话扫描已覆盖当前会话记录）。
+- 调用方传入的 `items`、`date`、`scope` 必须写进 fork 的任务描述里，fork 内不得假设已知上文。
 
 ## 按需加载（先看这张表，不要一次读完所有文件）
 
@@ -107,14 +115,16 @@ done
    [ -f "$SCRIPT" ] || SCRIPT=".claude/skills/daily-report/scan_sessions.py"
    [ -f "$SCRIPT" ] || SCRIPT="$HOME/.claude/skills-local/daily-report/scan_sessions.py"
    [ -f "$SCRIPT" ] || SCRIPT="$HOME/.claude/skills/daily-report/scan_sessions.py"
-   /usr/bin/python3 -I "$SCRIPT" --date YYYY-MM-DD --min-chars 4
+   /usr/bin/python3 -I "$SCRIPT" --date YYYY-MM-DD --min-chars 4 --groups-only
    ```
+
+   默认带 `--groups-only`：只输出 `groups[]`，不再输出重复的扁平 `items[]`，输出体积约减半；仅在需要交叉核对时才去掉该参数。
 
    输出 JSON：
    - `date`：查询日期。
    - `groups[]`：**已按仓库聚合**，字段 `key`（仓库名，无法解析时为目录名）、`kind`（`repo` / `dir`）、`cwd`、`repo`（仓库根，可能为空）、`count`、`first_time`、`last_time`、`items[]`（字段 `time`/`cwd`/`session`/`text`）。**直接采用该分组，不要重新归组**。
-   - `items[]`：扁平的全量列表，用于交叉核对。
-   - `stats`：本次扫描统计，可写进摘要便于核对。
+   - `items[]`：扁平的全量列表，用于交叉核对；仅在未加 `--groups-only` 时输出。
+   - `stats`：本次扫描统计（含 `items_total`），可写进摘要便于核对。
 
    脚本参数：
    - `--min-chars 4`：过滤掉过短的噪声请求（如单词“日报”）。默认 0 表示不过滤；调大前先确认不会误删真实工作。
@@ -145,10 +155,15 @@ done
 2. 收集内容        → scope=day：按“内容来源”优先级取条目（其他终端会话用 scan_sessions.py 一次取齐并直接采用 groups[]；提交按仓库批量取）
                      工作日无依据则写入“无记录”，非工作日无依据则跳过；scope=week/month：跳过，直接读已有日报
 3. 归属与分组      → 采用 groups[].key，或按 summary.md 的分组规则判定
-4. 定位并读取      → 当月文件 > 30KB 时用 locate_week.py 取行区间；加锁后仍需整份读取用于写入
-5. 去重与合并      → 首次新建时先写入跨月同步区；定位或插入周块与日期段落，追加不重复条目
-6. 生成周报月报    → 有新增条目（或 scope=week/month）时，按 summary.md 重写并校验字数
-7. 原子写入        → 临时文件 → mv → 显式释放锁
+4. 区间读取        → 用 report_edit.py read 只读需要的区间，不整份读取月度文件：
+                     日报读 --scope day；更新周报读 --scope week-report；
+                     周五（或 scope=week）读 --scope week 整周；更新月报读 --scope month-weeklies
+5. 去重与合并      → 由 report_edit.py apply 在锁内完成：传入当天新增条目（groups）、可选周报/月报表行，
+                     脚本读取全文、去重、按区间插入或替换、临时文件原子替换并显式释放锁
+6. 生成周报月报    → 每日新增条目同步更新该周周报（把当天内容合并追加进对应分组要点）；
+                     周五时按整周日期段落整体总结重写周报，并读该月各周周报重写月报；scope=week/month 强制重写
+7. 跨月同步        → 目标日期位于跨月周时，写完归属月份文件后运行 report_edit.py sync-cross，
+                     只读取归属文件该跨月周的日期段落并把属于次月的部分同步到次月文件首部（不读整月）
 8. 结构校验        → 运行 validate_report.py，`status` 必须为 `passed`；有 error 时按提示修复后重跑
 9. 校验与输出      → 读回校验并输出新增、跳过、未采纳及来源，附周报、月报正文与字数
 ```
@@ -181,17 +196,19 @@ done
 3. 条目均有依据并已列出来源；其他终端会话已扫描，其条目均有可核实证据，状态类表述已核实，无证据的请求已列为“未采纳”；工作日确无内容已写入 `**【无记录】**` 并提示确认原因，非工作日无内容未创建日期段落。
 4. 同日条目无重复；每个分组有 `**【分组键】**` 标题，条目不带项目名前缀；未改动写入范围之外的内容（新建月份文件的跨月同步区除外）。
 5. 每个有日报的周紧随其后有周报表格，月报位于文件末尾；分组齐全，字数与来源符合 `summary.md`，`**【无记录】**` 未进入表格，`|` 已转义，`---` 位置符合 `format.md`。
-6. 写入经加锁、重读、临时文件原子替换，锁目录已显式清理（`ls -a` 确认无 `.lock` 残留）。
+6. 写入经加锁、重读、临时文件原子替换，锁目录已显式清理（`ls -a` 确认无 `.lock` 残留）；写入由 `report_edit.py apply` 一次完成，模型未整份读取月度文件。
 7. 读回校验通过：非空、结构完整、序号连续；由 `.txt` 迁移时原有条目无丢失且原 `.txt` 未被改动。
 8. 新建月份文件且该月 1 日不是周一时，文件最前部有跨月同步区，内容与上月文件同周日期段落一致、不含周报；本月自有周块序号从第 2 周开始。
 9. `validate_report.py` 校验结果为 `passed`（0 error）；存在 warning 时已在输出摘要中列出。
+10. 有新增条目时该周周报已同步更新；周五时周报已按整周整体重写，月报已按该月周报更新（跨月周同时处理两份月报）。
 
 ## 文件系统位置
 
 - 主 Skill 路径：`.claude/skills/daily-report/SKILL.md`
 - 参考文档：`.claude/skills/daily-report/references/`（format / weeks / summary / write / prewarm / history）
 - 会话扫描脚本：`.claude/skills/daily-report/scan_sessions.py`（来源 5 用，纯只读）；本地安装时位于 `~/.claude/skills-local/daily-report/`，两处内容必须保持一致
-- 周块定位脚本：`.claude/skills/daily-report/locate_week.py`（只读，按日期返回行区间）
+- 周块定位脚本：`.claude/skills/daily-report/locate_week.py`（只读，按日期返回行区间；日常读写由 `report_edit.py` 覆盖）
+- 读写脚本：`.claude/skills/daily-report/report_edit.py`（`read` 区间读取 / `apply` 加锁原子写入 / `sync-cross` 跨月同步）
 - 结构校验脚本：`.claude/skills/daily-report/validate_report.py`（只读，退出码 0 表示通过；写入后必跑）
 - 本地安装目录（同步目标）：`~/.claude/skills-local/daily-report/`
 - 扫描索引（缓存，可随时删除后自动重建）：`~/Desktop/日报/.cache/session-index.json`
